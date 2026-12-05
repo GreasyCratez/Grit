@@ -1,0 +1,24 @@
+# Build output: python tools/build_all.py regenerates all of it, including the skin and its previews' source
+build/
+dist/
+release/
+skins/
+
+# Companion plugins in subfolders build the same way
+*/build/
+*/skins/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Grit's built-in samples: synthesised by tools/make_content.py on every build
+Content/Samples/
+
+# Plugin folders exported from the MPC after a device test (tools/release.py packs these when present)
+device-tested/

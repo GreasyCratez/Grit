@@ -1,0 +1,17 @@
+{
+  "name": "Grit",
+  "manufacturer": "GreasyCratez",
+  "version": "0.3.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "Grit",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Sampler",
+  "file32": "VST/grit-arm32.so",
+  "file64": "VST/grit-arm64.so",
+  "description": "Discoloration sampler: one sample (built in, from 'Grit Samples' on a drive, or recorded through the Grit In insert effect) held and replayed the way a classic sampler would (Mirage, EPS, EPS-16+, ASR-10, S612, S950, MPC60, MPC3000, SP-1200, TX16W, FZ-1, S-10, SP-303), beside an oscillator, a wavetable oscillator, an additive oscillator and a string / modal resonator, through a voice filter modelled on those samplers (each with low-pass, band-pass and high-pass), into drive, crusher, lossy (codec) and vinyl sim.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}

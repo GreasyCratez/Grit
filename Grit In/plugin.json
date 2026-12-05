@@ -1,0 +1,33 @@
+{
+  "name": "Grit In",
+  "manufacturer": "GreasyCratez",
+  "version": "0.2.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "GrIn",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "Grit In",
+  "knobs": [
+    {
+      "parameter": 0,
+      "label": "Level"
+    },
+    {
+      "parameter": 1,
+      "label": "Thru"
+    },
+    {
+      "parameter": 2,
+      "label": "Send"
+    }
+  ],
+  "shiftKnobs": [],
+  "file32": "VST/grit-in-arm32.so",
+  "file64": "VST/grit-in-arm64.so",
+  "description": "Sends the audio of the track it is inserted on to the Grit instrument, which can record it as a sample, play it through its voices or pass it into its discoloration chain.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}

@@ -1,0 +1,23 @@
+{
+  "kit": "amber",
+  "qlinkGroups": "rows",
+  "pages": [
+    {
+      "name": "GRIT IN",
+      "controls": [
+        {
+          "param": "Level",
+          "widget": "knob"
+        },
+        {
+          "param": "Thru",
+          "widget": "switch"
+        },
+        {
+          "param": "Send",
+          "widget": "switch"
+        }
+      ]
+    }
+  ]
+}
