@@ -122,6 +122,13 @@ Not tested on a 64-bit MPC. CPU load on the MPC is not measured.
 Clone [Akai's MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk), then clone this repo into its `plugins/Grit` folder.
 Run `python tools/build_all.py` (needs Python with Pillow). [docs/MANUAL.md](docs/MANUAL.md) has the details.
 
+## Contact
+
+Found a bug? Open an issue here with the plugin version, your MPC model and MPC OS version.
+Anything else: [support@greasy.wtf](mailto:support@greasy.wtf). Announcements:
+[X @GreasyCratez](https://x.com/GreasyCratez) and [Instagram @greasy.wtf](https://instagram.com/greasy.wtf).
+All GreasyCratez plugins: [greasy.wtf/?Cratez](https://greasy.wtf/?Cratez).
+
 ## Licence
 
 MIT ([LICENSE](LICENSE)), for both plugins.
