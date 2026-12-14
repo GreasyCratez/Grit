@@ -52,7 +52,7 @@ ACCENT = {"MAIN": (222, 96, 30), "SAMPLE": (192, 44, 40), "ENGINES": (38, 94, 16
           "MOD": (112, 70, 152), "GRIT": (30, 30, 34)}
 
 # geometry
-WAVE_W, WAVE_H = 7, 180        # one waveform column
+WAVE_W, WAVE_H = 7, 170        # one waveform column (96 frames x 170 px keeps wave_strip.png under 16384 px)
 K = 64                         # knob
 CW = 116                       # knob cell width (touch area)
 CELL_H = K + 46
@@ -357,7 +357,7 @@ MACHINE_NOTES = [("Clean", "the file as it is, 4-point interpolation"),
 def lay_edit(L):
     g = L.pg["groups"]
     L.section(10, 8, 1270, 250, None, dark=True)
-    L.wave(80, 18, 7, 180)
+    L.wave(80, 18 + (180 - WAVE_H) // 2, WAVE_W, WAVE_H)   # centred where the 180 px window was
     L.text(44, 108, "WAVE", 13, PAPER_DIM, "mm")
     L.lcd("sample", 80, 210, 330, 32, 22)
     L.lcd("edinfo", 424, 210, 340, 32, 22)
