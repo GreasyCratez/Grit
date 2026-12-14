@@ -41,6 +41,10 @@ change its name and release both.
    `{ "id": "grit", "version": "0.3.0", "device": "MPC Key 61", "firmware": "3.10.1.12", "date": "YYYY-MM-DD" }`.
    `version` must be the release you are about to publish. A 64-bit MPC test needs `(Gen2)` in `device`.
    No device test means the plugin lists as Listed (no badge), not Verified. Never record a test that did not happen.
+   While it is on the MPC, measure its CPU too: run open-mpc's `tools/bench.sh <the .so> <device-ip> -j` (in
+   `<sdk>/.sdk-tools/open-mpc`; see its docs/BENCH.md) and save the output as `bench.txt` in this repo's root
+   (`bench-<id>.txt` in a repo that ships more than one plugin). `release.py` passes it on, so the release lists the
+   CPU figure the catalog asks for. A PC run says nothing about an MPC, so only commit a device run.
    Export the tested plugin folders from the MPC and put them in `device-tested/` (not kept in git):
    `device-tested/GreasyCratez - VST - Grit/` and `device-tested/GreasyCratez - VST - Grit In/`.
 4. **Screenshots.** `docs/screenshots/grit.png` (Grit's MAIN page, copied from `docs/skin-preview/` after the build)
