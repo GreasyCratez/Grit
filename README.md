@@ -158,6 +158,7 @@ Product names in this repo are trademarks of their owners. They only identify th
 
 | Version | Changes |
 |---|---|
+| Grit 0.3.2, Grit In 0.2.1 | (2026-12-12) Picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged. |
 | Grit 0.3.0 | Morph (Mix, Splice, Spectral) between the sample and the oscillator or wavetable. Pick-lists drawn by the skin. Sample Rate now goes down from the machine's own rate; older projects are converted on load. 337 parameters. |
 | Grit 0.2.0 | Sample editor with waveform display, file browser for WAV files on all drives. 333 parameters. |
 | Grit 0.1.0 | First version. 139 parameters. |

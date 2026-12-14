@@ -18,6 +18,7 @@
 // telling the host about values it changed.
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "gr_bus.h"
 #include "gr_edit.h"
 #include "gr_factory.h"
@@ -350,7 +351,7 @@ private:
         i.name = "Grit";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'r', 'i', 't');
-        i.version = 3;           // 0.3.0: morph, drawn pick-lists, Sample Rate counts down from the machine's own
+        i.version = 3020;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1104,4 +1105,4 @@ private:
     bool quit_ = false;
 };
 
-MPC_PLUGIN_ENTRY(Grit)
+GC_PLUGIN_ENTRY(Grit)

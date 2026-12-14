@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "grit-in",
+  "kind": "effect",
+  "style": "utility",
+  "family": "Utility",
+  "tags": ["sampling", "routing"],
+  "clap": ["audio-effect", "utility", "stereo"],
+  "vst3": "Fx|Tools"
+}

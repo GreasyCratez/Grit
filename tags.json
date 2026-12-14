@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "grit",
+  "kind": "instrument",
+  "style": "sampler-rompler",
+  "family": "Sampler",
+  "tags": ["sampler", "lo-fi", "vintage", "bitcrusher", "wavetable", "vinyl"],
+  "clap": ["instrument", "sampler", "stereo"],
+  "vst3": "Instrument|Sampler"
+}

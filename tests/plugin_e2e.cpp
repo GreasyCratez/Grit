@@ -25,14 +25,18 @@
 using namespace gr;
 
 static std::atomic<int> automates{0}, automatesOnAudio{0};
+// src/gc_preset_report.h reports every parameter from process() after a preset pick, then asks for one display update:
+// the only notifications the audio thread may send
+static std::atomic<bool> reportDue{false};
 static std::thread::id audioThread;
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32 index, VstIntPtr, void*, float)
 {
+    if (op == audioMasterUpdateDisplay) reportDue.store(false);
     if (op == audioMasterAutomate && index >= 0 && index < kNumParams)
     {
         ++automates;
-        if (std::this_thread::get_id() == audioThread) ++automatesOnAudio;
+        if (std::this_thread::get_id() == audioThread && !reportDue.load()) ++automatesOnAudio;
     }
     return op == 1 ? 2400 : 0;
 }
@@ -180,6 +184,7 @@ int main(int argc, char** argv)
     // ----- every built-in program loads its sample and sounds
     for (int pr = 0; pr < kFactoryCount; ++pr)
     {
+        reportDue.store(true);
         e->dispatcher(e, effSetProgram, 0, pr, nullptr, 0);
         int want = kParams[P_SAMPLE].def, machine = kParams[P_MACHINE].def, inlevel = 0;
         for (const FactoryValue* fv = kFactory[pr].values; fv->param >= 0; ++fv)
@@ -203,6 +208,7 @@ int main(int argc, char** argv)
     // ----- the sample list: built in, then "Grit Samples" on the drive
     int initProg = 0;
     for (int pr = 0; pr < kFactoryCount; ++pr) if (std::string(kFactory[pr].name) == "Init Grit") initProg = pr;
+    reportDue.store(true);
     e->dispatcher(e, effSetProgram, 0, initProg, nullptr, 0);                  // Init Grit: Clean machine, no filter
     CHECK(waitFor(3000, [] { return startsWith(display(P_STATUS), "Clean"); }), "Init Grit: status '%s'", display(P_STATUS).c_str());
     setp(P_SMPNEXT, 1);
@@ -571,7 +577,7 @@ int main(int argc, char** argv)
         closeOne(b);
     }
 
-    CHECK(automatesOnAudio.load() == 0, "%d host notifications came from the audio thread", automatesOnAudio.load());
+    CHECK(automatesOnAudio.load() == 0, "%d host notifications came from the audio thread outside a preset pick", automatesOnAudio.load());
     closeOne(fx);
     closeOne(e);
     dlclose(libIn);

@@ -16,6 +16,7 @@
 // The path is a small shared-memory ring (src/gr_bus.h): no allocation, locks or files in process().
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "../../src/gr_bus.h"
 
 #include <cmath>
@@ -88,7 +89,7 @@ private:
         i.name = "Grit In";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'r', 'I', 'n');
-        i.version = 1;
+        i.version = 2010;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -101,4 +102,4 @@ private:
     float gain_ = 1.0f, thru_ = 1.0f, coef_ = 0.01f;
 };
 
-MPC_PLUGIN_ENTRY(GritIn)
+GC_PLUGIN_ENTRY(GritIn)
