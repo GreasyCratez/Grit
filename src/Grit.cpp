@@ -351,7 +351,7 @@ private:
         i.name = "Grit";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'r', 'i', 't');
-        i.version = 3020;
+        i.version = 3030;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

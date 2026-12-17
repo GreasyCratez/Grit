@@ -76,6 +76,16 @@ PROGRAMS = [
                            m2dest=DST("Wave Position"), m2amt=60, wtpos=40)),
 ]
 
+# 0.3.2: measured pan trims (P_PAN, 1 step = 0.27 dB). With SPREAD on, a fresh single note always takes voice slot 0, which
+# pans left (basePan < 0), so these programs read +2.4 .. +5.9 dB louder on the left (summed L/R RMS, notes 48/60/72
+# vel 110, averaged over several runs). Each value was bisected until the average sat within 0.5 dB of centre.
+PAN_TRIM = {"ASR Strings": 20, "FZ Choir": 18, "EPS Brass": 10, "Scan Pad": 20, "Morph Choir": 14, "Vowel Strings": 17}
+for _n, _v in PROGRAMS:
+    if _n in PAN_TRIM:
+        assert "pan" not in _v, _n
+        _v["pan"] = PAN_TRIM.pop(_n)
+assert not PAN_TRIM, PAN_TRIM
+
 
 def main():
     out = os.path.join(HERE, "..", "src", "gr_factory.h")
