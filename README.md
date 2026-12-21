@@ -114,8 +114,11 @@ From [tested.json](tested.json):
 |---|---|---|---|---|
 | Grit | 0.3.0 | MPC Key 61 | 3.10.1.12 | 2026-12-05 |
 | Grit In | 0.2.0 | MPC Key 61 | 3.10.1.12 | 2026-12-05 |
+| Grit | 0.3.2 | MPC Key 61 | 3.10.1.12 | 2026-12-14 |
+| Grit | 0.3.3 | MPC Key 61 | 3.11.0.12 | 2026-12-17 |
+| Grit In | 0.2.1 | MPC Key 61 | 3.11.0.12 | 2026-12-17 |
 
-Not tested on a 64-bit MPC. CPU load on the MPC is not measured.
+Grit 0.3.4 only adds the Sounds mode tile and Track Edit icon to 0.3.3, which was tested on the MPC Key 61; 0.3.4 itself has not been on an MPC. Not tested on a 64-bit MPC. CPU load on the MPC is not measured.
 
 ## Build from source
 
@@ -158,6 +161,7 @@ Product names in this repo are trademarks of their owners. They only identify th
 
 | Version | Changes |
 |---|---|
+| Grit 0.3.4 | (2026-12-21) Sounds mode tile and Track Edit icon added. Sound, parameters and Q-Links unchanged. |
 | Grit 0.3.3, Grit In 0.2.1 | (2026-12-14) Six programs no longer lean left: ASR Strings, FZ Choir, EPS Brass, Scan Pad, Morph Choir and Vowel Strings were 2.4 to 5.9 dB louder on the left on a single note (with SPREAD on, the first voice always took the left side). Each got a measured PAN offset. Nothing else changed; the other programs measure centred. |
 | Grit 0.3.2, Grit In 0.2.1 | (2026-12-12) Picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged. |
 | Grit 0.3.0 | Morph (Mix, Splice, Spectral) between the sample and the oscillator or wavetable. Pick-lists drawn by the skin. Sample Rate now goes down from the machine's own rate; older projects are converted on load. 337 parameters. |
