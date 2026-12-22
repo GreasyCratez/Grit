@@ -230,7 +230,6 @@ struct BrowseEntry
 inline std::vector<BrowseEntry> listFolder(const std::string& dir)
 {
     std::vector<BrowseEntry> out;
-#if !defined(_WIN32)
     DIR* d = opendir(dir.c_str());
     if (!d) return out;
     while (dirent* e = readdir(d))
@@ -256,9 +255,6 @@ inline std::vector<BrowseEntry> listFolder(const std::string& dir)
         return lowerOf(a.name) < lowerOf(b.name);
     });
     if (out.size() > 1000) out.resize(1000);
-#else
-    (void)dir;
-#endif
     return out;
 }
 
@@ -269,9 +265,7 @@ inline std::vector<BrowseEntry> listPlaces(const std::string& pluginFolder)
     const std::string drive = driveOf(pluginFolder);
     auto add = [&](const std::string& name, const std::string& path) {
         for (auto& o : out) if (o.path == path) return;
-#if !defined(_WIN32)
         if (DIR* t = opendir(path.c_str())) closedir(t); else return;
-#endif
         BrowseEntry b;
         b.name = name; b.path = path; b.dir = true;
         out.push_back(b);
@@ -291,6 +285,8 @@ inline std::vector<BrowseEntry> listPlaces(const std::string& pluginFolder)
         std::sort(names.begin(), names.end());
         for (auto& n : names) add(n, "/media/" + n);
     }
+#else
+    for (const auto& p : winfs::allPlaces()) add(p.first, p.second);
 #endif
     return out;
 }

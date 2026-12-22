@@ -14,9 +14,14 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#else
+#include "win_files.h"
 #endif
 
 namespace gr {
+#if defined(_WIN32)
+using namespace winfs;
+#endif
 
 constexpr int kMaxSampleFrames = 1 << 20;        // 23.8 s at 44.1 kHz; longer files are cut
 constexpr int kMaxSamples = 256;                 // entries in the sample list
@@ -56,25 +61,25 @@ inline std::string stem(const std::string& p)
 // The drive a plugin folder sits on: <drive>/VST2 Plugins/<plugin folder>
 inline std::string driveOf(const std::string& pluginFolder)
 {
+#if defined(_WIN32)
+    (void)pluginFolder;
+    return winfs::documents();                                       // Program Files cannot be written
+#else
     std::string drive = pluginFolder;
     for (int up = 0; up < 2; ++up) { size_t k = drive.find_last_of('/'); if (k != std::string::npos && k > 0) drive.resize(k); }
     return drive;
+#endif
 }
 
 inline bool makeDir(const std::string& p)
 {
-#if !defined(_WIN32)
     if (mkdir(p.c_str(), 0775) == 0) return true;
     if (DIR* d = opendir(p.c_str())) { closedir(d); return true; }
     return false;
-#else
-    (void)p; return false;
-#endif
 }
 
 inline void listWavs(const std::string& dir, bool factory, std::vector<SampleEntry>& out)
 {
-#if !defined(_WIN32)
     DIR* d = opendir(dir.c_str());
     if (!d) return;
     std::vector<SampleEntry> found;
@@ -98,9 +103,6 @@ inline void listWavs(const std::string& dir, bool factory, std::vector<SampleEnt
         for (auto& o : out) if (o.path == s.path) dup = true;
         if (!dup) out.push_back(s);
     }
-#else
-    (void)dir; (void)factory; (void)out;
-#endif
 }
 
 // The sample list: the built-in samples first (their order never changes, so programs can name them by number),
@@ -125,6 +127,8 @@ inline std::vector<SampleEntry> scanSamples(const std::string& pluginFolder)
         std::sort(drives.begin(), drives.end());
         for (auto& dr : drives) if (dr != drive) listWavs(dr + "/Grit Samples", false, out);
     }
+#else
+    for (const auto& p : winfs::homePlaces()) if (p.second != drive) listWavs(p.second + "/Grit Samples", false, out);
 #endif
     return out;
 }
