@@ -136,6 +136,107 @@ int main()
     }
 
     // ---------------------------------------------------------------------------------------------------------
+    // 1b. the parts that make a machine sound like the machine
+    // ---------------------------------------------------------------------------------------------------------
+    {
+        auto db = [](float x) { return 20.0f * std::log10(x + 1e-9f); };
+        auto machinePv = [&](int mac) { defaults(pv); pv[P_MACHINE] = mac; pv[P_FTYPE] = kFltOff; pv[P_MOUT] = 0; pv[P_M1SRC] = 0; };
+        auto loadIn = [&](const SampleSrc& src, int mac, float gainDb, float speed) {
+            Intake in; in.gainDb = gainDb; in.speed = speed;
+            const int sp = sy.bank.h.spare();
+            renderMachine(src, mac, 0.0f, 0, sy.bank.buf[sp].get(), kMaxSampleFrames, sy.bank.ms[sp], in);
+            sy.bank.h.publish(sp);
+        };
+
+        // the staircase must not alias at the host's rate: a 5 kHz sine leaves only the images the machine itself makes
+        struct { int mac; float fc; } al[] = {{kMacS950, 40000.0f}, {kMacMPC60, 40000.0f}, {kMacSP1200, 26041.67f}, {kMacSP303, 44100.0f}};
+        for (auto& c : al)
+        {
+            machinePv(c.mac); load(sy, makeSine(5000.0f, 1.0f), c.mac); settle(sy, pv);
+            const std::vector<float> y = play(sy, pv, 60, 0.6f);
+            const float fund = tone(y, 4410, 17640, 5000.0f, sr);
+            float worst = 0.0f, at = 0.0f;
+            for (float f = 300.0f; f < 18000.0f; f += 100.0f)
+            {
+                bool own = std::fabs(f - 5000.0f) < 200.0f;
+                for (int k = 1; k < 8; ++k) for (float sg : {-1.0f, 1.0f}) if (std::fabs(std::fabs(k * c.fc + sg * 5000.0f) - f) < 200.0f) own = true;
+                if (own) continue;
+                const float t = tone(y, 4410, 17640, f, sr);
+                if (t > worst) { worst = t; at = f; }
+            }
+            CHECK(db(worst / fund) < -58.0f, "%s: false tone at %.0f Hz, %.1f dB", machineDef(c.mac).name, at, db(worst / fund));
+        }
+
+        // the treble at the root is what the hold alone leaves: sin(x)/x at the converter's rate
+        struct { int mac; float fc; } tr[] = {{kMacS950, 40000.0f}, {kMacMPC60, 40000.0f}, {kMacSP303, 44100.0f}};
+        for (auto& c : tr)
+        {
+            float lv[2]; int k = 0;
+            for (float hz : {500.0f, 10000.0f})
+            {
+                machinePv(c.mac); load(sy, makeSine(hz, 1.0f, 0.5f), c.mac); settle(sy, pv);
+                lv[k++] = tone(play(sy, pv, 60, 0.6f), 4410, 17640, hz, sr);
+            }
+            const float x = (float)M_PI * 10000.0f / c.fc, want = db(std::sin(x) / x);
+            CHECK(std::fabs(db(lv[1] / lv[0]) - want) < 0.7f, "%s: %.2f dB at 10 kHz, the hold gives %.2f", machineDef(c.mac).name, db(lv[1] / lv[0]), want);
+        }
+
+        // Record Gain changes the grit, not the volume; Record Speed leaves the pitch and the length alone
+        for (int mac : {(int)kMacSP1200, (int)kMacS950, (int)kMacMPC60, (int)kMacMirage})
+        {
+            const SampleSrc sine = makeSine(441.0f, 1.0f, 0.7f);
+            machinePv(mac); loadIn(sine, mac, 0.0f, 1.0f); settle(sy, pv);
+            const std::vector<float> y0 = play(sy, pv, 60, 0.6f);
+            for (float g : {-24.0f, 12.0f, 24.0f})
+            {
+                loadIn(sine, mac, g, 1.0f); settle(sy, pv);
+                const std::vector<float> y = play(sy, pv, 60, 0.6f);
+                CHECK(std::fabs(db(rms(y, 4410, 22050) / rms(y0, 4410, 22050))) < 1.5f, "%s Record Gain %.0f: level %.2f dB off", machineDef(mac).name, g, db(rms(y, 4410, 22050) / rms(y0, 4410, 22050)));
+                const float h3 = db(tone(y, 4410, 17640, 1323.0f, sr) / tone(y, 4410, 17640, 441.0f, sr));
+                CHECK(g < 0.0f || h3 > -26.0f, "%s Record Gain %.0f does not clip (3rd harmonic %.1f dB)", machineDef(mac).name, g, h3);
+                CHECK(peak(y) < 1.6f, "%s Record Gain %.0f: peak %.2f", machineDef(mac).name, g, peak(y));
+            }
+            for (int i = 1; i < kNumRecSpeeds; ++i)
+            {
+                loadIn(sine, mac, 0.0f, recSpeed(i)); settle(sy, pv);
+                const MachineSample& ms = sy.bank.ms[1 - sy.bank.h.spare()];
+                CHECK(std::fabs(ms.frames * ms.speed / ms.storeRate - 1.0f) < 0.01f, "%s speed %d: %d frames", machineDef(mac).name, i, ms.frames);
+                const std::vector<float> y = play(sy, pv, 60, 0.6f);
+                float best = 0.0f, bf = 0.0f;
+                for (float f = 425.0f; f < 457.0f; f += 0.5f) { const float t = tone(y, 4410, 17640, f, sr); if (t > best) { best = t; bf = f; } }
+                CHECK(std::fabs(bf - 441.0f) < 3.5f, "%s Record Speed %d plays 441 Hz at %.1f", machineDef(mac).name, i, bf);
+            }
+        }
+
+        // SP-1200 outputs: 6 > 5 > 4 > 3 at 10 kHz, and 1-2 opens on the note and closes again
+        {
+            float last = 1e9f;
+            for (int o = kSpOut6; o <= kSpOut3; ++o)
+            {
+                machinePv(kMacSP1200); pv[P_MOUT] = 1; pv[P_SPOUT] = o;
+                load(sy, makeSine(10000.0f, 1.0f, 0.5f), kMacSP1200); settle(sy, pv);
+                const float t = tone(play(sy, pv, 60, 0.6f), 4410, 17640, 10000.0f, sr);
+                CHECK(t < last * 0.95f, "SP-1200 output %d is not darker than the one before", o);
+                last = t;
+            }
+            machinePv(kMacSP1200); pv[P_MOUT] = 1; pv[P_SPOUT] = kSpOut12;
+            load(sy, makeSine(6000.0f, 1.0f, 0.5f), kMacSP1200); settle(sy, pv);
+            const std::vector<float> y = play(sy, pv, 60, 0.8f);
+            const float early = rms(y, 400, 900), late = rms(y, 26460, 34460);
+            CHECK(early > 8.0f * late && finite(y) && peak(y) < 1.3f, "SP-1200 out 1-2: early %.4f late %.4f peak %.2f", early, late, peak(y));
+        }
+
+        // the level registers rise steadily from nothing to full
+        for (int l = 0; l < 2; ++l)
+        {
+            const float* t = levelLaw().t[l];
+            bool up = t[0] == 0.0f && std::fabs(t[255] - 1.0f) < 0.002f;
+            for (int i = 1; i <= 256; ++i) if (t[i] < t[i - 1]) up = false;
+            CHECK(up, "level law %d", l);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
     // 2. converters: word length gives the expected noise floor; images are where the rate says
     // ---------------------------------------------------------------------------------------------------------
     {
@@ -170,7 +271,7 @@ int main()
                 err += dd * dd;
             }
             const float snr = 20.0f * std::log10(0.9f / std::sqrt(2.0f) / (float)std::sqrt(err / (ms.frames - 200)));
-            const float want = 6.02f * c.bits + 1.76f - 0.9f - (c.mac == kMacSP1200 ? 6.0f : 0.0f);   // truncation: twice the error
+            const float want = 6.02f * c.bits + 1.76f - 0.9f;
             CHECK(std::fabs(snr - want) < (c.bits >= 16 ? 12.0f : 5.0f), "%s: SNR %.1f dB, a %d-bit converter gives about %.1f", machineDef(c.mac).name, snr, c.bits, want);
         }
         (void)b;
@@ -250,8 +351,8 @@ int main()
                 for (int h = 2; h <= 9; ++h) { const float a = tone(x, 22050, 44100, 200.0f * (float)h, sr); hs += a * a; }
                 return std::sqrt(hs) / h1;
             };
-            const float near = thdAt(1.0f, 2000.0f), open = thdAt(1.0f, 12000.0f), quiet = thdAt(0.3f, 2000.0f);
-            CHECK(near > 0.004f && near < 0.025f, "Mirage THD at full level near the cutoff %.4f (about 0.01 expected)", near);
+            const float atCut = thdAt(1.0f, 2000.0f), open = thdAt(1.0f, 12000.0f), quiet = thdAt(0.3f, 2000.0f);
+            CHECK(atCut > 0.004f && atCut < 0.025f, "Mirage THD at full level near the cutoff %.4f (about 0.01 expected)", atCut);
             CHECK(open < 0.006f, "Mirage THD at full level, filter open %.4f", open);
             CHECK(quiet < 0.0015f, "Mirage THD at -10 dB %.5f", quiet);
         }

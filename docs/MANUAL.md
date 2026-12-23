@@ -1,6 +1,6 @@
 # Grit and Grit In: manual
 
-Grit 0.3.0, Grit In 0.2.0.
+Grit 0.5.0, Grit In 0.2.1.
 
 ## 1. What the plugins do
 
@@ -23,7 +23,7 @@ General data:
 
 - 8 voices, with Poly, Mono and Legato voice modes.
 - Samples are mono. Grit sums a stereo file to mono. The maximum length is 23.8 s.
-- 26 built-in programs, 16 built-in samples.
+- 30 built-in programs, 16 built-in samples.
 - 337 parameters. The parameter order does not change between versions; new parameters are added at the end.
 
 ## 2. Samples
@@ -57,20 +57,24 @@ If no drive can be written, the edit stays in memory and the status line shows "
 ## 3. Pages and controls
 
 Grit has six function keys: MAIN, SAMPLE, ENGINES, FILTER, MOD and GRIT. Each key has two to five pages. Each page
-puts its knobs in rows of four. Each row is one Q-Link bank (bank 1 is the top row). Keys, menus and displays are
+puts its knobs in columns of four. Each column is one Q-Link bank (bank 1 is the left column). Keys, menus and displays are
 touch controls. They are parameters too, so you can automate them and use MIDI learn.
 
-To open a menu (Machine, Filter Type, Wavetable, Spectrum, LFO 1 Shape, LFO 2 Shape), touch the menu window. A list
-opens over the page. Touch a name to select it. Touch Close, or touch outside the list, to keep the current value.
+A grey key stays chosen and lights up yellow. A cream key acts once. A red tab marks a column that is on the Q-Links; a white
+tab marks touch controls.
 
-In Program mode, the 16 Q-Links are the 16 knobs of MAIN > MAIN, in the same order.
+MAIN > MAIN has two menus, Machine and Filter. Touch the menu window and a list opens over the page. Touch a name to
+select it. Touch CLOSE, or touch outside the list, to keep the current value. On their own pages, the machines, filter
+models, wavetables, spectra and LFO shapes are keys.
+
+In Program mode, the 16 Q-Links are the 16 knobs of MAIN > MAIN, in the same columns.
 
 Units: "st" = semitones, "ct" = cents. A range of 0 to 100 with no unit is a relative amount.
 
 ### 3.1 MAIN > MAIN
 
-Top of the page: the sample name, Sample - and Sample + keys, the status line (machine, rate, word length, length),
-the Machine and Filter menus and the filter mode keys (LP, BP, HP).
+Left side: the sample name, the waveform and the status line (machine, rate, word length, length), the keys for the
+previous and next sample, the Machine and Filter menus and the filter mode keys (LP, BP, HP).
 
 | Bank | Q-Link 1 | Q-Link 2 | Q-Link 3 | Q-Link 4 |
 |---|---|---|---|---|
@@ -101,7 +105,7 @@ The controls are described on their own pages below.
 
 ### 3.3 SAMPLE > SAMPLE
 
-Top of the page: the sample name, Sample -, Sample + and Rescan keys, and the status line.
+Left side: the sample name, the waveform, the status line, the keys for the previous and next sample, and Rescan.
 
 | Bank | Q-Link 1 | Q-Link 2 | Q-Link 3 | Q-Link 4 |
 |---|---|---|---|---|
@@ -110,7 +114,7 @@ Top of the page: the sample name, Sample -, Sample + and Rescan keys, and the st
 
 | Control | Range | Function |
 |---|---|---|
-| Sample - / Sample + | key | Selects the previous or next sample. |
+| Left / right arrow | key | Selects the previous or next sample. |
 | Rescan | key | Reads the `Grit Samples` folder again. |
 | Level | 0 to 100 | Level of the sample in the voice. |
 | Start | 0.0 to 100.0 % | Where playback starts, in percent of the sample. |
@@ -127,7 +131,7 @@ Top of the page: the sample name, Sample -, Sample + and Rescan keys, and the st
 
 ### 3.4 SAMPLE > EDIT
 
-Top of the page: the waveform display (160 columns), the sample name, the length and selection, and the status line.
+Left side: the waveform display (160 columns), the sample name, the length and selection, the status line and the edit keys.
 In the display, the dark part is the selection (Start to End), the grey part is outside it, and the red line is the
 loop start.
 
@@ -140,7 +144,7 @@ loop start.
 |---|---|---|
 | Zoom | 1x to 32x | Zooms the display around the marker that you moved last. |
 | Fade Length | 1 to 100 % | Length of Fade In and Fade Out, in percent of the selection. |
-| Gain | -24 to +24 dB | The gain that Apply Gain uses. |
+| Gain | -24 to +24 dB | The gain that the Gain key uses. |
 | Zero Snap | Off, On | On: cuts land on zero crossings. Default On. |
 | Trim | key | Keeps the selection and removes the rest. |
 | Cut | key | Removes the selection. |
@@ -148,7 +152,7 @@ loop start.
 | Reverse | key | Reverses the selection. |
 | Normalize | key | Sets the peak of the whole sample to full level. |
 | Fade In / Fade Out | key | Fades the start or the end of the selection. |
-| Apply Gain | key | Changes the level of the selection by Gain. |
+| Gain | key | Changes the level of the selection by Gain. |
 | Undo | key | Takes back the last edit. Press again to do it again. |
 
 The parameters "Wave 001" to "Wave 160" draw the display. Grit writes them. Do not automate them.
@@ -174,20 +178,24 @@ Grit copies a loaded file into `Grit Samples` as mono, 16 bit, at most 23.8 s.
 ### 3.6 SAMPLE > MACHINE
 
 The Machine sets how Grit holds and plays the sample: input filter, sample rate, word length, pitch method and
-output filter. Grit takes the sample in again when you change the sample, Machine, Rate or Bits. This work is done
+output filter. Grit takes the sample in again when you change the sample, Machine, Rate, Bits, Record Gain or Record Speed. This work is done
 off the audio thread. [MACHINES.md](MACHINES.md) gives the data for each machine.
 
 | Bank | Q-Link 1 | Q-Link 2 | Q-Link 3 | Q-Link 4 |
 |---|---|---|---|---|
-| 1 MACHINE | Machine | Rate | Bits | |
+| 1 MACHINE | Machine | Rate | Bits | Record Gain |
+| 2 RECORDED AT | Record Speed | SP-1200 Out | | |
 
 | Control | Range | Function |
 |---|---|---|
 | Machine | Clean, Mirage, EPS, EPS-16+, ASR-10, S612, S950, MPC60, MPC3000, SP-1200, TX16W, FZ-1, S-10, SP-303 | The sampler style. Default Mirage. |
 | Rate | 0 to 100 | 100 is the machine's own rate (shown in brackets). Each 22 steps down is one octave lower, to about 1/22 of the rate at 0. A lower rate gives aliasing. |
 | Bits | (own), 4 to 16 bit | The word length. The first value is the machine's own (shown in brackets). |
+| Record Gain | -24 to 24 dB | The level into the converter. Up clips it, down uses fewer of its bits. The playback level is corrected, so the loudness stays about the same. Default 0. |
+| Record Speed | Normal, 45 rpm, Double, 78 rpm | The sample is taken in 1.35, 2 or 2.34 times faster and played back slower by the same amount. The pitch stays; the treble goes and the grain gets coarser. |
+| SP-1200 Out | Out 6, Out 5, Out 4, Out 3, Out 1-2 | SP-1200 only: the output jack. 6 is the brightest fixed filter, 3 the darkest. 1-2 is the filter that opens on every hit and closes again. |
 | Sample / All Engines (keys) | | Sample: only the sample goes through the converter. All Engines: the oscillators go through it too. |
-| Output Filter | Off, On | The fixed output filter of the SP-1200, MPC60 and S-10 styles. Default On. |
+| Output Filter | Off, On | The fixed output filter of the SP-1200, MPC60, S-10, EPS, EPS-16+ and FZ-1 styles. Default On. |
 
 ### 3.7 SAMPLE > INPUT
 
@@ -219,7 +227,7 @@ This page uses the audio from Grit In.
 | Osc Shape | 0 to 100 | Saw: adds a second, detuned saw. Square: pulse width. Triangle: folds the wave. Sine: feedback. Noise: lowers its clock. |
 | Osc Coarse / Fine | -36 to +36 st / -100 to +100 ct | Oscillator pitch. |
 | Sub | 0 to 100 | Sub-oscillator level. |
-| Table (menu) | Classic, PWM, Vowels, Reso Sweep, Spectral, FM Bell, Organ, Sync, Fold, Lo-Bit, Sample Scan | The wavetable. Each table has 16 frames. Sample Scan makes a table from 16 places between Start and End of the sample, read at the Root Key's pitch. |
+| Table (keys) | Classic, PWM, Vowels, Reso Sweep, Spectral, FM Bell, Organ, Sync, Fold, Lo-Bit, Sample Scan | The wavetable. Each table has 16 frames. Sample Scan makes a table from 16 places between Start and End of the sample, read at the Root Key's pitch. |
 | Wave Level | 0 to 100 | Wavetable level. |
 | Position | 0 to 100 | Moves through the 16 frames. |
 | Wave Coarse / Fine | -36 to +36 st / -100 to +100 ct | Wavetable pitch. |
@@ -252,7 +260,7 @@ Spectral mode delays the voice by 512 samples (11.6 ms). It uses the most CPU of
 
 | Control | Range | Function |
 |---|---|---|
-| Spectrum (menu) | Saw, Square, Organ, Bell, Vocal, Glass, Hollow, From Sample | The start spectrum. From Sample uses the harmonics of the loaded sample at its Root Key, a little after Start. |
+| Spectrum (keys) | Saw, Square, Organ, Bell, Vocal, Glass, Hollow, From Sample | The start spectrum. From Sample uses the harmonics of the loaded sample at its Root Key, a little after Start. |
 | Level | 0 to 100 | Additive level. |
 | Partials | 1 to 32 | The number of sine partials. Fewer partials use less CPU. |
 | Tilt | -100 to +100 | Darker (down) or brighter (up). |
@@ -290,7 +298,7 @@ All sound in the voice (sample, oscillators, input) strikes a tuned body before 
 
 | Control | Range | Function |
 |---|---|---|
-| Type (menu) | Off, Mirage, SP-1200, S950 / S612, MPC3000, ASR / EPS, TX16W, FZ-1, S-10, SP-303 | The filter model. Default Mirage. [FILTERS.md](FILTERS.md) gives the data for each model. |
+| Type (keys) | Off, Mirage, SP-1200, S950 / S612, MPC3000, ASR / EPS, TX16W, FZ-1, S-10, SP-303 | The filter model. Default Mirage. [FILTERS.md](FILTERS.md) gives the data for each model. |
 | Mode (keys) | Low Pass, Band Pass, High Pass | Each model has all three modes. |
 | Cutoff | 0 to 127 (20 Hz to 20.5 kHz) | Cutoff frequency, limited to each model's own range. |
 | Resonance | 0 to 100 | Resonance. On the ASR / EPS model it moves the second cutoff. |
@@ -328,7 +336,7 @@ A sample without a loop stops at its end. The voice is then free.
 
 | Control | Range | Function |
 |---|---|---|
-| LFO 1 / 2 Shape (menu) | Triangle, Saw Down, Saw Up, Square, S&H, Drift | LFO wave. |
+| LFO 1 / 2 Shape (keys) | Triangle, Saw Down, Saw Up, Square, S&H, Drift | LFO wave. |
 | LFO 1 / 2 Rate | 0.02 to 58 Hz | LFO speed. |
 | LFO 1 / 2 Fade | Off, 1 ms to 20 s | The time for the LFO to come in after the key. |
 | LFO 1 / 2 Key Sync | Off, On | On: the LFO starts again with each key. Off: all voices share one LFO. |
@@ -473,6 +481,8 @@ The CC value 0 to 127 is scaled to the range of the parameter.
 | 11 | S612 Flute | 24 | Morph Choir |
 | 12 | MPC3000 Sub | 25 | Splice Keys |
 | 13 | Lossy Choir | 26 | Vowel Strings |
+| 27 | SP 45 Break | 28 | SP Out 2 Bass |
+| 29 | S950 78 Chord | 30 | Hot MPC60 Break |
 
 Each program sets the Machine and filter model that its name gives, with a built-in sample.
 
@@ -483,7 +493,7 @@ Each program sets the Machine and filter model that its name gives, with a built
 1. Make a folder named `Grit Samples` at the top of an MPC drive.
 2. Copy WAV files into it.
 3. On SAMPLE > SAMPLE, press Rescan.
-4. Press Sample + until your file shows.
+4. Press the right arrow until your file shows.
 
 Or load a file from any folder:
 
@@ -517,7 +527,7 @@ The recording becomes the sample. Grit saves it as `Grit Samples/Rec 001.wav` (t
 
 1. Go to SAMPLE > EDIT.
 2. Turn Start and End to set the selection.
-3. Press an edit key (Trim, Cut, Silence, Reverse, Fade In, Fade Out, Apply Gain).
+3. Press an edit key (Trim, Cut, Silence, Reverse, Fade In, Fade Out, Gain).
 4. Press Undo to take back the last edit.
 
 ### 6.5 Make a sample sound older
@@ -540,7 +550,7 @@ The recording becomes the sample. Grit saves it as `Grit Samples/Rec 001.wav` (t
 - Samples are mono. Stereo comes from Spread, Pan, the Lossy reverb and the vinyl noise.
 - The file browser shows WAV files only.
 - The audio from Grit In arrives one to two blocks late (3 to 6 ms at 128 frames).
-- Grit draws its own menus. The MPC's own menu overlay shows empty rows for a third-party plugin (MPC OS 3.10.1.12).
+- Grit draws its own two menus on MAIN. The MPC's own menu overlay shows empty rows for a third-party plugin (MPC OS 3.10.1.12).
   The parameter "Open List" tells which list shows. Do not automate it.
 - Sample Rate changed in 0.3.0. Projects from 0.1 and 0.2 are converted on load (the same rate in Hz, at most the
   machine's own rate).
@@ -553,8 +563,8 @@ Measured on one core of a desktop PC (Ryzen 7 5800X3D):
 
 | Load | CPU |
 |---|---|
-| 8 voices, sample and Mirage filter | 2.1 % |
-| 8 voices, all engines, resonator and all effects | 5.1 % |
+| 8 voices, sample and Mirage filter | 2.5 % |
+| 8 voices, all engines, resonator and all effects | 6.2 % |
 
 The MPC's processor is several times slower. The estimate is about 10 % of one core for a typical 8-voice program and
 25 to 30 % with all functions on. This is not measured on an MPC. If a program uses too much CPU, decrease
@@ -564,15 +574,15 @@ Polyphony or Partials first. Spectral morph uses the most CPU in a voice.
 
 `python tools/build_all.py` runs these checks on a computer:
 
-- 517 DSP checks (`tests/dsp_test.cpp`): machine tuning and word length, filter slopes and peaks, stability at full
+- 591 DSP checks (`tests/dsp_test.cpp`): machine tuning and word length, false tones and treble of the converters, Record Gain and Speed, the SP-1200 outputs, filter slopes and peaks, stability at full
   resonance and drive, engine tuning, effects, voice stealing, loops, the input paths, all edit operations, Morph,
   Sample Rate, and 60 rounds of random settings.
-- The SDK validator: 0 errors. The 53 warnings are the pick-lists, which lie over the Q-Link frames when they open.
-  This is intended.
+- The SDK validator: 0 errors, 57 warnings, all intended: 56 are the pick-lists, which lie over the Q-Link
+  frames when they open; one is the waveform's narrow columns, which are display only (a shield covers them).
 - The SDK host simulator: Grit In 20 / 20. Grit 19 / 19 on Linux; on Windows one "silence" warning, because no
   sample can load there.
 
-On Linux or WSL, `tools/check_linux.sh` adds the DSP checks under ASan/UBSan, an arm32 import check and 1154
+On Linux or WSL, `tools/check_linux.sh` adds the DSP checks under ASan/UBSan, an arm32 import check and 1210
 end-to-end checks on the real plugin libraries.
 
 The models come from datasheets, schematics and published measurements, not from recordings of the machines.
@@ -583,7 +593,7 @@ which are estimates.
 
 1. Clone Akai's MPC Plugin SDK.
 2. Clone this repo into the SDK's `plugins/Grit` folder (or set `MPC_SDK` to the SDK's path).
-3. Run `python tools/build_all.py` with a Python that has Pillow.
+3. Run `python tools/build_all.py` with a Python that has Pillow and numpy.
 
 | Command | What it does |
 |---|---|
@@ -595,6 +605,7 @@ which are estimates.
 
 `tools/spec.py` holds all parameters and pages. `gen_params.py` writes `src/gr_params.h`, `factory.py` writes
 `src/gr_factory.h`, `make_content.py` writes `Content/Samples` (not kept in git) and `make_skin.py` writes `skins/`
-and `docs/skin-preview/`. `tests/render_demo.cpp` plays every program into a WAV file. `tests/bench.cpp` measures the
+and `docs/skin-preview/` over the panel pictures in `tools/chassis/`. To change the panel, edit `panel_geom.py`, run
+`panel_paint.py` and bake it with Blender 5 (`blender -b -P tools/render_plates.py -- --all`). `tests/render_demo.cpp` plays every program into a WAV file. `tests/bench.cpp` measures the
 voice. `tools/devshot.py` takes screenshots from the MPC; it needs the separate mpc-screen tool and the `MPC_HOST`
 variable.

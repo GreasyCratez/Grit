@@ -34,8 +34,12 @@ static const FactoryValue kFv22[] = {{P_SAMPLE, 0}, {P_MACHINE, 0}, {P_FTYPE, 0}
 static const FactoryValue kFv23[] = {{P_SAMPLE, 3}, {P_MACHINE, 0}, {P_FTYPE, 1}, {P_FCUT, 104}, {P_FRES, 15}, {P_SMPLOOP, 1}, {P_SMPLSTART, 400}, {P_SMPXFADE, 70}, {P_AA, 38}, {P_AR, 55}, {P_SPREAD, 40}, {P_MPHMODE, 3}, {P_MPHSRC, 0}, {P_OSCWAVE, 0}, {P_OSCSHAPE, 35}, {P_MPHAMT, 45}, {P_L2RATE, 18}, {P_M2SRC, 2}, {P_M2DEST, 26}, {P_M2AMT, 35}, {P_PAN, 14}, {-1, 0}};
 static const FactoryValue kFv24[] = {{P_SAMPLE, 0}, {P_MACHINE, 6}, {P_FTYPE, 3}, {P_FCUT, 100}, {P_FENV, 20}, {P_FD, 50}, {P_AR, 40}, {P_MPHMODE, 2}, {P_MPHSRC, 1}, {P_WTTABLE, 0}, {P_WTPOS, 35}, {P_MPHAMT, 30}, {P_MD, 60}, {P_M2SRC, 4}, {P_M2DEST, 26}, {P_M2AMT, 45}, {-1, 0}};
 static const FactoryValue kFv25[] = {{P_SAMPLE, 2}, {P_MACHINE, 4}, {P_FTYPE, 5}, {P_FCUT, 100}, {P_FRES, 20}, {P_SMPLOOP, 1}, {P_SMPLSTART, 350}, {P_SMPXFADE, 60}, {P_AA, 45}, {P_AR, 55}, {P_SPREAD, 50}, {P_MPHMODE, 3}, {P_MPHSRC, 1}, {P_WTTABLE, 2}, {P_MPHAMT, 55}, {P_L2RATE, 24}, {P_M2SRC, 2}, {P_M2DEST, 8}, {P_M2AMT, 60}, {P_WTPOS, 40}, {P_PAN, 17}, {-1, 0}};
+static const FactoryValue kFv26[] = {{P_SAMPLE, 13}, {P_MACHINE, 9}, {P_RECSPEED, 1}, {P_RECGAIN, 6}, {P_SPOUT, 0}, {P_FTYPE, 0}, {P_SMPLOOP, 1}, {P_DRVAMT, 12}, {P_VOICES, 4}, {-1, 0}};
+static const FactoryValue kFv27[] = {{P_SAMPLE, 5}, {P_SMPROOT, 48}, {P_MACHINE, 9}, {P_RECGAIN, 4}, {P_SPOUT, 4}, {P_FTYPE, 0}, {P_AVEL, 60}, {P_AR, 25}, {-1, 0}};
+static const FactoryValue kFv28[] = {{P_SAMPLE, 1}, {P_MACHINE, 6}, {P_RECSPEED, 3}, {P_RECGAIN, 3}, {P_FTYPE, 3}, {P_FCUT, 100}, {P_FENV, 18}, {P_FD, 50}, {P_SMPCOARSE, -5}, {P_AR, 35}, {-1, 0}};
+static const FactoryValue kFv29[] = {{P_SAMPLE, 13}, {P_MACHINE, 7}, {P_RECGAIN, 14}, {P_FTYPE, 0}, {P_SMPLOOP, 1}, {P_VOICES, 4}, {-1, 0}};
 
-constexpr int kFactoryCount = 26;
+constexpr int kFactoryCount = 30;
 static const FactoryProgram kFactory[kFactoryCount] = {
     {"Mirage Keys", kFv0},
     {"SP-1200 Chord", kFv1},
@@ -63,6 +67,10 @@ static const FactoryProgram kFactory[kFactoryCount] = {
     {"Morph Choir", kFv23},
     {"Splice Keys", kFv24},
     {"Vowel Strings", kFv25},
+    {"SP 45 Break", kFv26},
+    {"SP Out 2 Bass", kFv27},
+    {"S950 78 Chord", kFv28},
+    {"Hot MPC60 Break", kFv29},
 };
 
 } // namespace gr

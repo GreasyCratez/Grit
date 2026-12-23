@@ -22,3 +22,8 @@ Content/Samples/
 
 # Plugin folders exported from the MPC after a device test (tools/release.py packs these when present)
 device-tested/
+
+# Regenerable inputs of the Blender render (python tools/panel_paint.py); the baked plates stay in git
+tools/chassis/print_*.png
+tools/chassis/draft_*.png
+tools/chassis/keys/

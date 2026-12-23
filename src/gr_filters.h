@@ -11,9 +11,9 @@
 //            sits in front of it. Built as a zero-delay (Zavalishin TPT) ladder with a tanh at every stage;
 //            constants from the CEM3328 datasheet and the Mirage schematic as worked out in MAME cem3328.cpp /
 //            va_vcf.cpp / enmirage.cpp (BSD-3-Clause; no code copied).
-//   SP-1200  SSM2044 (the Rossum "improved ladder") on the first two outputs of the SP-1200: four real poles, one
-//            tanh pair at the input (the machine feeds it only +-15 mV, so it is nearly clean), no passband
-//            make-up, a 22.6 kHz pole after it. The SP-1200 leaves the Q pin of the chip on a test point; here
+//   SP-1200  SSM2044 (the Rossum "improved ladder") on the first two outputs of the SP-1200: four real poles, each
+//            dy/dt = wc (tanh(x) - tanh(y)) as the ladder of the patent reduces to (the machine feeds it only
+//            +-15 mV, so it is nearly clean until Drive pushes it), no passband make-up, a 22.6 kHz pole after it. The SP-1200 leaves the Q pin of the chip on a test point; here
 //            Resonance drives it, up to oscillation as the datasheet describes.
 //   S950     MF6CN-50 switched-capacitor sixth-order Butterworth low-pass, 36 dB/octave: the voice filter of the
 //            S950 and S900 and the FILTER knob of the S612 (same chip). The cutoff is the clock / 49.27 and the
@@ -78,6 +78,14 @@ inline float tanhSmall(float x)
 {
     x = x > 1.0f ? 1.0f : (x < -1.0f ? -1.0f : x);
     return x - x * x * x * (1.0f / 3.0f);
+}
+
+// tanh for the stages of a ladder that is driven hard: within 2.5 % everywhere, exactly +-1 from +-3 on
+inline float tanhStage(float x)
+{
+    x = x > 3.0f ? 3.0f : (x < -3.0f ? -3.0f : x);
+    const float x2 = x * x;
+    return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
 
 struct VoiceFilter
@@ -278,7 +286,7 @@ struct VoiceFilter
             case kFltSP1200:
                 for (int i = 0; i < n; ++i)
                 {
-                    rc += rcA * (ladderTick(x[i]) - rc);
+                    rc += rcA * (ssmTick(x[i]) - rc);
                     x[i] = rc;
                 }
                 break;
@@ -365,7 +373,27 @@ private:
         for (int i = 0; i < 5; ++i) mix[i] = mixes[mode][i];
     }
 
-    // one nonlinearity where the signal meets the feedback (the SSM2044 input pair; a digital overdrive)
+    // The SSM2044: the feedback meets the signal at the input pair, then four stages that each compare the tanh of what
+    // comes in with the tanh of what they hold. Quiet signals see a plain four-pole ladder; pushed, every stage bends.
+    inline float ssmTick(float x)
+    {
+        const float sigma = beta[0] * s[0] + beta[1] * s[1] + beta[2] * s[2] + beta[3] * s[3];
+        float t = tanhStage((x * pre - k * sigma) * alpha0);
+        float out = mix[0] * t;
+        for (int i = 0; i < 4; ++i)
+        {
+            const float ts = th[i] + (s[i] - yp[i]) * (1.0f - th[i] * th[i]);
+            const float v = (t - ts) * alpha;
+            const float y = v + s[i];
+            s[i] = v + y;
+            t = tanhStage(y);
+            th[i] = t; yp[i] = y;
+            out += mix[i + 1] * y;
+        }
+        return out * post;
+    }
+
+    // one nonlinearity where the signal meets the feedback (a digital overdrive: the SP-303)
     inline float ladderTick(float x)
     {
         const float sigma = beta[0] * s[0] + beta[1] * s[1] + beta[2] * s[2] + beta[3] * s[3];

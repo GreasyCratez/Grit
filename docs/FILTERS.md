@@ -38,7 +38,7 @@ the softest key, mod slots +-8 octaves.
 
 **Guesses**: the limiter's level (0.6 of full scale at the feedback point), the cap at 3.85, the drive scale
 (0.31 of the tanh for full level). The cutoff is not stepped (the real S/H and its lag would smooth 0.42 semitone
-steps anyway). Per-voice tuning spread is not modelled.
+steps anyway). The eight voices are tuned up to 20 cents off, as a stand-in for the spread between chips (the amount is a guess).
 
 ## SP-1200-style model: SSM2044
 
@@ -52,12 +52,12 @@ steps anyway). Per-voice tuning spread is not modelled.
 - In the SP-1200 the Q pin goes to a test point (no resonance in use), and the cutoff is opened by a fixed pulse at
   each note and falls back with a time constant near 100 ms towards about 1 kHz. A 22.6 kHz pole follows the chip.
 
-**How it is built here**: a zero-delay ladder with one tanh where the input meets the feedback (the input pair),
+**How it is built here**: a ladder with a tanh in each of its four stages (each is a differential pair),
 full level at 0.29 of the tanh, feedback 0 to 4.08 (oscillates at the top), no make-up, the 22.6 kHz pole.
 
 **Different from the machine on purpose**: Resonance works, and the cutoff follows Grit's own envelope rather than
 the fixed pulse. For the original movement set Cutoff near 40, Env Amount +60, Filter Attack 0, Decay about 45,
-Sustain 0. The fixed five-pole filter of output 6 is the SP-1200 Machine's output filter (see MACHINES.md).
+Sustain 0, or set SP-1200 Out to 1-2 on the MACHINE page, which is that pulse and nothing else. The fixed five-pole filter of output 6 is the SP-1200 Machine's output filter (see MACHINES.md).
 
 ## S950 / S612-style model: MF6CN-50
 

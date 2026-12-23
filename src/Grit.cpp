@@ -110,6 +110,7 @@ public:
         int pv[kNumParams];
         for (int i = 0; i < kSynthParams; ++i) pv[i] = getInt(i);         // the rest belong to the editor / browser,
         for (int i = P_MPHAMT; i <= P_MPHSRC; ++i) pv[i] = getInt(i);     // except Morph (0.3.0, appended)
+        pv[P_SPOUT] = getInt(P_SPOUT);                                    // and the SP-1200's output (0.5.0)
         float* L = ctx.outputs[0];
         float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
         const int total = ctx.numFrames;
@@ -295,7 +296,7 @@ public:
     {
         std::string path, name;
         { std::lock_guard<std::mutex> lk(txt_); path = curPath_; name = curName_; }
-        out.push_back(2);                                  // 2 = 0.3.0: Sample Rate counts down from the machine's own
+        out.push_back(3);                                  // 2 = 0.3.0: Sample Rate counts down from the machine's own; 3 = 0.5.0
         auto put = [&](const std::string& s) {
             const size_t n = std::min<size_t>(s.size(), 1000);
             out.push_back((uint8_t)(n & 255)); out.push_back((uint8_t)(n >> 8));
@@ -307,7 +308,7 @@ public:
 
     void loadExtraState(const uint8_t* data, size_t size) override
     {
-        if (size < 5 || (data[0] != 1 && data[0] != 2)) return;
+        if (size < 5 || data[0] < 1 || data[0] > 3) return;
         closeLists_.store(true);                           // a project never opens with a pick-list showing
         if (data[0] == 1)
         {
@@ -322,6 +323,8 @@ public:
             }
             set(P_MRATE, (float)nv);
         }
+        if (data[0] < 3)                                   // saved before these existed: not what this instance had set
+            for (int p : {(int)P_RECGAIN, (int)P_RECSPEED, (int)P_SPOUT}) set(p, (float)kParams[p].def);
         size_t pos = 1;
         auto get = [&](std::string& s) {
             if (pos + 2 > size) return false;
@@ -351,7 +354,7 @@ private:
         i.name = "Grit";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'r', 'i', 't');
-        i.version = 3040;
+        i.version = 5000;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -447,12 +450,22 @@ private:
         const MachineSample& ms = synth_->bank.ms[synth_->bank.h.pub.load()];
         if (ms.frames <= 0) { setStatus("No sample"); return; }
         std::snprintf(buf, sizeof(buf), "%s %.1fk %d bit %.2f s", machineDef(ms.machine).name, (double)ms.storeRate * 0.001, ms.bits,
-                      (double)ms.frames / (double)ms.storeRate);
+                      (double)ms.frames * (double)ms.speed / (double)ms.storeRate);
         setStatus(buf);
     }
 
-    // the three values that decide how the sample is held in memory
-    int machineKeyNow() const { return getInt(P_MACHINE) | (getInt(P_MRATE) << 8) | (getInt(P_MBITS) << 16); }
+    // the values that decide how the sample is held in memory
+    int machineKeyNow() const
+    {
+        return getInt(P_MACHINE) | (getInt(P_MRATE) << 8) | (getInt(P_MBITS) << 16) | (getInt(P_RECSPEED) << 20) | ((getInt(P_RECGAIN) + 24) << 23);
+    }
+    Intake intakeNow() const
+    {
+        Intake in;
+        in.gainDb = (float)getInt(P_RECGAIN);
+        in.speed = recSpeed(getInt(P_RECSPEED));
+        return in;
+    }
 
     // wait until the audio thread is off the copy that is about to be overwritten (at most 300 ms: if no audio is
     // running nobody reads it, and a block in progress is long finished by then)
@@ -470,7 +483,7 @@ private:
         const int bits = getInt(P_MBITS), machine = getInt(P_MACHINE);
         fileRate_.store(src_.rate, std::memory_order_relaxed);
         renderMachine(src_, machine, rateKnobHz(getInt(P_MRATE), machineOwnRate(machine, src_.rate)), bits > 0 ? bits + 3 : 0,
-                      b.buf[sp].get(), kMaxSampleFrames, b.ms[sp]);
+                      b.buf[sp].get(), kMaxSampleFrames, b.ms[sp], intakeNow());
         b.h.publish(sp);
     }
 
@@ -531,7 +544,7 @@ private:
             char buf[64];
             const MachineSample& ms = synth_->bank.ms[synth_->bank.h.pub.load()];
             std::snprintf(buf, sizeof(buf), "%s %.1fk %d bit %.2f s", machineDef(ms.machine).name, (double)ms.storeRate * 0.001, ms.bits,
-                          (double)ms.frames / (double)ms.storeRate);
+                          (double)ms.frames * (double)ms.speed / (double)ms.storeRate);
             status_ = buf;
         }
         return true;

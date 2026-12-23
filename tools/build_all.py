@@ -6,7 +6,8 @@
     python tools/build_all.py test     generated sources + DSP tests only
     python tools/build_all.py native   generated sources + DSP tests + native builds only (compile check)
 
-Run it with a Python that has Pillow (the skin is drawn from code). The project lives in <sdk>/plugins/Grit; set
+Run it with a Python that has Pillow and numpy. The panel itself is baked in Blender (tools/panel_paint.py, then
+tools/render_plates.py) and checked in, so a normal build never runs Blender. The project lives in <sdk>/plugins/Grit; set
 MPC_SDK=/path/to/mpc-plugin-builder-sdk to build it from anywhere else. Works on Windows, macOS and Linux.
 On Linux / WSL, tools/check_linux.sh adds the sanitizer and end-to-end checks.
 """
@@ -21,6 +22,12 @@ PROJIN = os.path.join(PROJ, "Grit In")
 SDK = os.path.abspath(os.environ.get("MPC_SDK") or os.path.join(PROJ, "..", ".."))
 PLUGINS = [("Grit", PROJ, "grit"), ("Grit In", PROJIN, "grit-in")]   # name, folder, .so slug
 LIST_WARNING = 'cuts through the control "list '
+# the waveform's 160 display columns are film strips; a touch shield lies over them, so they are not controls
+WAVE_WARNING = "2 controls smaller than 48 x 48 px, too small to hit reliably with a finger: Knob strip (2 x 98); Knob strip (4 x 168). Make"
+
+
+def expected(line):
+    return LIST_WARNING in line or WAVE_WARNING in line
 
 
 def step(title, cmd, cwd=None):
@@ -45,11 +52,12 @@ def validate_grit(build):
         sys.exit("FAILED: Grit: native + arm32 + arm64, validate")
     lines = out.splitlines()
     for line in lines:
-        if LIST_WARNING not in line and any(k in line for k in ("errors", "warnings", "Build finished", "WARN", "ERROR")):
+        if not expected(line) and any(k in line for k in ("errors", "warnings", "Build finished", "WARN", "ERROR")):
             print(line)
     lists = sum(LIST_WARNING in line for line in lines)
     print("(%d of the warnings are pick-lists lying over Q-Link frames, by design)" % lists)
-    other = [line for line in lines if line.startswith("WARN") and LIST_WARNING not in line]
+    print("(%d is about the waveform's columns, which are display only)" % sum(WAVE_WARNING in line for line in lines))
+    other = [line for line in lines if line.startswith("WARN") and not expected(line)]
     if other:
         sys.exit("FAILED: unexpected validator warnings: %d" % len(other))
 
@@ -75,6 +83,9 @@ def main():
         return
     step("Grit: skin", [sys.executable, os.path.join(HERE, "make_skin.py"), os.path.join(PROJ, "build", "params.json"),
                         os.path.join(PROJ, "skins"), "--preview", os.path.join(PROJ, "docs", "skin-preview")])
+    logo = os.path.join(os.environ.get("GC_HANDBOOK") or os.path.join(SDK, "plugins", "GreasyCratez-Handbook"), "tools", "logo_check.py")
+    if os.path.isfile(logo):
+        step("Grit: the Greasy.wtf mark is on the skin", [sys.executable, logo, PROJ])
     validate_grit(build(PROJ))
     step("Grit In: native + arm32 + arm64, validate", build(PROJIN))
 

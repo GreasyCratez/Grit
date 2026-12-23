@@ -68,8 +68,9 @@ Grit cannot run on the MPC Sample, so Grit In has nothing to send to there.
 
 ## Pages and Q-Links
 
-Grit has 19 pages on six function keys. Each page puts its knobs in **rows of four**. Each row is one Q-Link bank,
-from the top row down. Keys, menus and displays are touch controls. [docs/MANUAL.md](docs/MANUAL.md) gives every
+Grit has 19 pages on six function keys. Each page puts its knobs in **columns of four**. Each column is one Q-Link
+bank, from the left; the top Q-Link is the top knob. A red tab marks a Q-Link column, a white tab marks touch controls.
+A grey key stays chosen and lights up yellow; a cream key acts once. [docs/MANUAL.md](docs/MANUAL.md) gives every
 control.
 
 | Page | Bank 1 | Bank 2 | Bank 3 | Bank 4 |
@@ -79,7 +80,7 @@ control.
 | SAMPLE > SAMPLE | Level, Start, End, Loop Start | Loop X-Fade, Root Key, Coarse, Fine | | |
 | SAMPLE > EDIT | Start, End, Loop Start, Zoom | Fade Length, Gain | | |
 | SAMPLE > LOAD | Scroll | | | |
-| SAMPLE > MACHINE | Machine, Rate, Bits | | | |
+| SAMPLE > MACHINE | Machine, Rate, Bits, Record Gain | Record Speed, SP-1200 Out | | |
 | SAMPLE > INPUT | Input Level, Threshold | | | |
 | ENGINES > OSC+WAVE | Osc Level, Shape, Coarse, Fine | Sub | Wave Level, Position, Coarse, Fine | |
 | ENGINES > MORPH | Morph, Sample Level, Osc Shape, Wave Position | Osc Coarse, Osc Fine, Wave Coarse, Wave Fine | | |
@@ -96,7 +97,7 @@ control.
 
 Grit In has one page, GRIT IN, with one bank: Level, Thru, Send.
 
-In Program mode, the 16 Q-Links are the controls of MAIN > MAIN, in the same order.
+In Program mode, the 16 Q-Links are the controls of MAIN > MAIN, in the same columns.
 
 ## Gallery
 
@@ -117,13 +118,14 @@ From [tested.json](tested.json):
 | Grit | 0.3.2 | MPC Key 61 | 3.10.1.12 | 2026-12-14 |
 | Grit | 0.3.3 | MPC Key 61 | 3.11.0.12 | 2026-12-17 |
 | Grit In | 0.2.1 | MPC Key 61 | 3.11.0.12 | 2026-12-17 |
+| Grit | 0.5.0 | MPC Key 61 | 3.11.0.12 | 2026-12-22 |
 
-Grit 0.3.4 only adds the Sounds mode tile and Track Edit icon to 0.3.3, which was tested on the MPC Key 61; 0.3.4 itself has not been on an MPC. Not tested on a 64-bit MPC. CPU load on the MPC is not measured.
+Grit 0.5.0, with the rebuilt sampler engine, is tested on the MPC Key 61 (MPC OS 3.11). The engine has been measured on a computer, not compared with the original machines side by side. Grit In stays at 0.2.1. Not tested on a 64-bit MPC. CPU load on the MPC is not measured.
 
 ## Build from source
 
 Clone [Akai's MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk), then clone this repo into its `plugins/Grit` folder.
-Run `python tools/build_all.py` (needs Python with Pillow). [docs/MANUAL.md](docs/MANUAL.md) has the details.
+Run `python tools/build_all.py` (needs Python with Pillow and numpy). [docs/MANUAL.md](docs/MANUAL.md) has the details.
 
 ## Contact
 
@@ -144,7 +146,7 @@ MIT ([LICENSE](LICENSE)), for both plugins.
   Aaron Giles). The CEM3328 values and the Mirage-style wiring come from the CEM3328 datasheet and the Mirage
   schematic, as worked out in MAME's `cem3328.cpp`, `va_vcf.cpp` and `enmirage.cpp` (BSD-3-Clause; tim lindner,
   m1macrophage, O. Galibert). No code is copied.
-- SP-1200-style facts: the libmd12 netlists (MIT) and Yeh / Nolting / Smith, "Physical and behavioral circuit
+- SP-1200-style facts: the [libmd12](https://github.com/Mudb0y/libmd12) netlists (MIT) and Yeh / Nolting / Smith, "Physical and behavioral circuit
   modeling of the SP-12 sampler" (ICMC 2007). S950-style measurements: the Mz950 project (facts only; its AGPL code
   is not used).
 - The modal resonator uses the method of Mutable Instruments Rings (MIT): a band-pass bank on a stretched partial
@@ -152,8 +154,9 @@ MIT ([LICENSE](LICENSE)), for both plugins.
 - Lossy is written from the published behaviour of the Goodhertz / Chase Bliss Lossy and from the MPEG-1 Layer III
   scalefactor bands and quantiser. No codec or plugin source is used.
 - The ladder filters use Zavalishin's zero-delay-feedback method ("The Art of VA Filter Design").
-- Skin fonts: Barlow Semi Condensed and Montserrat, SIL Open Font License
-  ([tools/fonts/OFL.txt](tools/fonts/OFL.txt), [tools/fonts/OFL-Montserrat.txt](tools/fonts/OFL-Montserrat.txt)).
+- Skin fonts: Barlow Semi Condensed, Titillium Web and Montserrat, SIL Open Font License
+  ([tools/fonts/OFL.txt](tools/fonts/OFL.txt), [tools/fonts/OFL-TitilliumWeb.txt](tools/fonts/OFL-TitilliumWeb.txt),
+  [tools/fonts/OFL-Montserrat.txt](tools/fonts/OFL-Montserrat.txt)).
 
 Product names in this repo are trademarks of their owners. They only identify the style that a model follows.
 
@@ -161,6 +164,8 @@ Product names in this repo are trademarks of their owners. They only identify th
 
 | Version | Changes |
 |---|---|
+| Grit 0.5.0 | (2026-12-22) The sampler engine is rebuilt closer to the hardware. The converters no longer add false tones of their own (about 30 dB lower), and the S950, MPC60 and SP-303 styles get their treble back. New from schematics: the SP-1200's input filter, the MPC60's treble emphasis, the output filters of the EPS, EPS-16+ and FZ-1. New from measurements: the loudness curve of the Mirage's sound chip and the 32 loudness steps of the SP-1200. New controls on SAMPLE > MACHINE: Record Gain, Record Speed (sample a record fast, tune it down) and SP-1200 Out (outputs 6 to 3, and 1-2 with the filter that opens on each hit). Four new programs. Older projects open as before but will sound a little brighter and cleaner. 340 parameters. |
+| Grit 0.4.0 | (2026-12-22) New screen design: a rendered panel in the colours of a 1984 sampling keyboard (charcoal, red stripe, green displays), the live waveform on the MAIN, SAMPLE, MACHINE and INPUT pages, and one touch key per machine, filter model, wavetable, spectrum and LFO shape. Q-Link banks are columns now; each bank has the same controls in the same order. Sound and parameters unchanged. |
 | Grit 0.3.4 | (2026-12-21) Sounds mode tile and Track Edit icon added. Sound, parameters and Q-Links unchanged. |
 | Grit 0.3.3, Grit In 0.2.1 | (2026-12-14) Six programs no longer lean left: ASR Strings, FZ Choir, EPS Brass, Scan Pad, Morph Choir and Vowel Strings were 2.4 to 5.9 dB louder on the left on a single note (with SPREAD on, the first voice always took the left side). Each got a measured PAN offset. Nothing else changed; the other programs measure centred. |
 | Grit 0.3.2, Grit In 0.2.1 | (2026-12-12) Picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged. |

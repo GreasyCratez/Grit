@@ -3,7 +3,8 @@
 //
 // Signal flow (one voice, mono):
 //
-//   SAMPLE (as the Machine holds and replays it) --+
+//   SAMPLE (as the Machine holds and replays it) --+        (Mirage and SP-1200: the AMP envelope and the velocity
+//                                                  |         sit here, in front of the filter, as in the machine)
 //   OSC + sub ------------------------------------ +--> mix --> RESONATOR (string / modal, dry-wet)
 //   WAVETABLE ------------------------------------ +                |
 //   ADDITIVE ------------------------------------- +                v
@@ -36,6 +37,8 @@
 namespace gr {
 
 constexpr int kMaxVoices = 8;
+// octaves, at most half a step of 0.42 semitones to either side
+constexpr float kUnitTune[8] = {0.004f, -0.011f, 0.015f, -0.006f, 0.009f, -0.016f, 0.012f, -0.002f};
 constexpr int kSlots = 12;            // polyphony + room for voices that are being faded out for a steal
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -136,6 +139,8 @@ struct Voice
     Resonator res;
     VoiceFilter flt;
     LiveHold hold;
+    VoiceFilter spFlt;                    // SP-1200 outputs 1-2: the filter that every note opens
+    SpSweep sweep;
     Morph morph;
     Env aenv, fenv, menv;
     float lfoPh[2] = {0, 0}, lfoHold[2] = {0, 0}, lfoNext[2] = {0, 0}, lfoAge = 0.0f;
@@ -155,6 +160,7 @@ public:
     void prepare(float sampleRate)
     {
         sr_ = sampleRate;
+        stepTable(); sincTable(); levelLaw();                       // built here, not on the audio thread
         deEmph_.set(sr_);
         drive_.prepare(sr_);
         crush_.prepare();
@@ -171,7 +177,7 @@ public:
         {
             Voice& v = v_[i];
             v.active = false; v.slotId = i;
-            v.res.reset(); v.flt.reset(); v.hold.reset();
+            v.res.reset(); v.flt.reset(); v.hold.reset(); v.spFlt.reset(); v.sp.stop();
             v.aenv.kill(); v.fenv.kill(); v.menv.kill();
         }
         nHeld_ = 0; sustain_ = false; lastPitch_ = 60.0f; age_ = 0;
@@ -362,6 +368,7 @@ private:
         v.add.reset(rng_);
         v.res.reset();
         v.flt.clearState();
+        v.spFlt.clearState(); v.sweep.start();
         v.hold.reset();
         v.aenv.kill(); v.fenv.kill(); v.menv.kill();
         v.aenv.on(); v.fenv.on(); v.menv.on();
@@ -370,8 +377,7 @@ private:
         v.gSmp = v.gOsc = v.gWt = v.gAdd = v.gIn = v.gSub = 0.0f; v.gRes = -1.0f;
         v.cutSm = -1.0f; v.ampMod = 1.0f; v.addCount = 0;
         v.mphSm = -1.0f; v.morph.primed = false;
-        v.sp.done = true;                       // started in renderVoice, once the start modulation is known
-        v.sp.held = 0.0f; v.sp.carry = 0.0f;
+        v.sp.stop();                            // started in renderVoice, once the start modulation is known
         fresh_[v.slotId] = true;
         anyStarted_ = true;
         lastPitch_ = (float)note;
@@ -529,13 +535,9 @@ private:
 
         if (smpOn && haveSample)
         {
-            const bool de = (ms.quirks & kQPreEmph) != 0;
-            for (int i = 0; i < m; ++i)
-            {
-                float s = v.sp.tick(ms, v.region, prate, looping);
-                if (de) s = v.sp.deEmph(s, deEmph_.b0, deEmph_.b1, deEmph_.p);
-                buf[i] = s;
-            }
+            v.sp.block(ms, v.region, prate, looping, buf, m);
+            if ((ms.quirks & kQPreEmph) != 0)
+                for (int i = 0; i < m; ++i) buf[i] = v.sp.deEmph(buf[i], deEmph_.b0, deEmph_.b1, deEmph_.p);
         }
 
         bool engines = false;
@@ -631,12 +633,42 @@ private:
             if (pv[P_MROUTE] == 1 && (ms.pitch != kPmClean || ms.bits < 16) && ms.frames > 0)
             {
                 const float keyRatio = semiToRatio(v.pitch + common - (float)pv[P_SMPROOT]);
-                const float fc = ms.pitch == kPmVarClock ? ms.storeRate * clampv(keyRatio, 0.05f, 8.0f) : ms.frameRate;
+                const float fc = ms.pitch == kPmVarClock ? ms.storeRate * clampv(keyRatio / ms.speed, 0.05f, 8.0f) : ms.frameRate;
                 const float inc = clampv(fc / sr_, 0.001f, 4.0f), hinv = 1.0f / inc;
                 const float lv = (float)(1 << (ms.bits - 1));
-                for (int i = 0; i < m; ++i) buf[i] += v.hold.tick(eng[i], inc, hinv, lv);
+                v.hold.block(eng, inc, hinv, lv, buf, m);
             }
             else for (int i = 0; i < m; ++i) buf[i] += eng[i];
+        }
+
+        // ---- the machine's level converter: on the Mirage and the SP-1200 the envelope and the velocity act on the
+        // converter, so the filter behind it sees a loud note hot and a fading one clean
+        const float velGain = 1.0f - (float)pv[P_AVEL] * 0.01f * (1.0f - v.vel * v.vel);
+        const float aInc = ec_.aA, dC = ec_.aD, rC = ec_.aR;
+        const float sus = (float)pv[P_AS] * 0.01f;
+        const float chokeStep = 1.0f / (0.004f * sr_);
+        float env[kCtl];                                                      // what is left to do at the end of the voice
+        const bool preAmp = (ms.machine == kMacMirage || ms.machine == kMacSP1200) && haveSample && smpOn;
+        const float* law = levelLaw().t[ms.machine == kMacMirage ? 0 : 1];
+        for (int i = 0; i < m; ++i)
+        {
+            const float e = v.aenv.step(aInc, dC, sus, rC);
+            float g = e * e * velGain;
+            if (preAmp)
+            {
+                buf[i] *= law[clampv((int)(g * 255.0f + 0.5f), 0, 255)];
+                // the end of the note also closes the output, or a filter that rings by itself would go on
+                g = e < 0.125f ? e * 8.0f : 1.0f;
+            }
+            if (v.choke) { v.chokeGain -= chokeStep; if (v.chokeGain < 0.0f) v.chokeGain = 0.0f; g *= v.chokeGain; }
+            env[i] = g;
+        }
+        if (ms.machine == kMacSP1200 && pv[P_MOUT] != 0 && pv[P_SPOUT] == kSpOut12 && smpOn)
+        {
+            FilterSetup so;
+            so.type = kFltSP1200; so.mode = kFmLP; so.hz = v.sweep.hz(dt); so.sr = sr_;
+            v.spFlt.control(so);
+            v.spFlt.process(buf, m);
         }
 
         // ---- resonator
@@ -669,7 +701,9 @@ private:
                                + (float)pv[P_FVEL] * 0.01f * (v.vel - 1.0f) * 6.0f + d[kMdCutoff] * 8.0f;
             FilterSetup fs;
             fs.type = ftype; fs.mode = pv[P_FMODE];
-            fs.hz = cutoffHz(v.cutSm) * fastExp2(clampv(octs, -12.0f, 12.0f));
+            // the eight filter chips of a Mirage are tuned one by one, to the nearest step of a 0.42 semitone converter
+            const float unit = ftype == kFltMirage ? kUnitTune[v.slotId & 7] : 0.0f;
+            fs.hz = cutoffHz(v.cutSm) * fastExp2(clampv(octs + unit, -12.0f, 12.0f));
             fs.res = clampv((float)pv[P_FRES] * 0.01f + d[kMdResonance], 0.0f, 1.0f);
             fs.drive = clampv((float)pv[P_FDRIVE] * 0.01f + d[kMdFilterDrive], 0.0f, 1.0f);
             fs.sr = sr_;
@@ -678,21 +712,15 @@ private:
         }
 
         // ---- amp, pan
-        const float velGain = 1.0f - (float)pv[P_AVEL] * 0.01f * (1.0f - v.vel * v.vel);
         const float tAmp = clampv(1.0f + d[kMdAmp], 0.0f, 2.0f);
         const float panPos = clampv((float)pv[P_PAN] * 0.02f + v.basePan * (float)pv[P_SPREAD] * 0.01f + d[kMdPan], -1.0f, 1.0f);
         const float tl = fastSin01(0.125f * (1.0f - panPos)) * 1.41421f, tr = fastSin01(0.125f * (1.0f + panPos)) * 1.41421f;
-        const float aInc = ec_.aA, dC = ec_.aD, rC = ec_.aR;
-        const float sus = (float)pv[P_AS] * 0.01f;
         float am = v.ampMod, pl = v.panL, pr = v.panR;
         const float dam = (tAmp - am) * inv, dpl = (tl - pl) * inv, dpr = (tr - pr) * inv;
-        const float chokeStep = 1.0f / (0.004f * sr_);
         for (int i = 0; i < m; ++i)
         {
-            float e = v.aenv.step(aInc, dC, sus, rC);
-            if (v.choke) { v.chokeGain -= chokeStep; if (v.chokeGain < 0.0f) v.chokeGain = 0.0f; e *= v.chokeGain; }
             am += dam; pl += dpl; pr += dpr;
-            const float s = buf[i] * e * e * velGain * am * 0.42f;
+            const float s = buf[i] * env[i] * am * 0.42f;
             L[i] += s * pl; R[i] += s * pr;
         }
         v.ampMod = tAmp; v.panL = tl; v.panR = tr;
@@ -701,7 +729,7 @@ private:
         if (v.held && !v.gate && !sustain_ && v.sp.done) { v.held = false; v.aenv.off(); v.fenv.off(); v.menv.off(); }   // one shot played out
         if (v.aenv.idle() || (v.choke && v.chokeGain <= 0.0f)) v.active = false;
         // only the sample was sounding and it has ended: nothing more can come out of this voice
-        if (v.sp.done && v.sp.held == 0.0f && tOsc <= 0.0f && tWt <= 0.0f && tAdd <= 0.0f && tIn <= 0.0f && tSub <= 0.0f && tRes <= 0.0f && !v.choke
+        if (v.sp.quiet() && tOsc <= 0.0f && tWt <= 0.0f && tAdd <= 0.0f && tIn <= 0.0f && tSub <= 0.0f && tRes <= 0.0f && !v.choke
             && !(morphing && tMph > 0.0f && tSmp > 0.0f))
         {
             if (++silent_[v.slotId] > 40) v.active = false;                  // ~30 ms for the filter to ring out
@@ -711,7 +739,7 @@ private:
 
     void effects(const int* pv, float* L, float* R, int n)
     {
-        mout_.setup(pv[P_MACHINE], pv[P_MOUT] != 0, sr_);
+        mout_.setup(pv[P_MACHINE], pv[P_MOUT] != 0, pv[P_SPOUT], sr_);
         mout_.process(L, R, n);
         drive_.process(L, R, n, pv[P_DRVTYPE], clampv((float)pv[P_DRVAMT] * 0.01f + gmod_[2], 0.0f, 1.0f), (float)pv[P_DRVTONE] * 0.01f, sr_);
         const float crHz = clampv(crushHz(pv[P_CRRATE], sr_) * fastExp2(gmod_[0] * 4.0f), 100.0f, sr_);
@@ -735,8 +763,9 @@ private:
         {
             volSm_ += dv;
             const float mid = 0.5f * (L[i] + R[i]), side = 0.5f * (L[i] - R[i]) * wd;
-            L[i] = softLimit((mid + side) * volSm_);
-            R[i] = softLimit((mid - side) * volSm_);
+            const float l = softLimit((mid + side) * volSm_), r = softLimit((mid - side) * volSm_);
+            L[i] = std::fabs(l) < 1e-15f ? 0.0f : l;
+            R[i] = std::fabs(r) < 1e-15f ? 0.0f : r;
         }
         volSm_ = tv;
     }

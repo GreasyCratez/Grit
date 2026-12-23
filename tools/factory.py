@@ -74,6 +74,13 @@ PROGRAMS = [
                            smplstart=350, smpxfade=60, aa=45, ar=55, spread=50, mphmode=MPH("Spectral"), mphsrc=1,
                            wttable=spec.WT_TABLES.index("Vowels"), mphamt=55, l2rate=24, m2src=SRC("LFO 2"),
                            m2dest=DST("Wave Position"), m2amt=60, wtpos=40)),
+    # 0.5.0 (appended): the way the sample went in, and the SP-1200's other outputs
+    ("SP 45 Break", dict(sample=BREAK, machine=M("SP-1200"), recspeed=1, recgain=6, spout=0, ftype=F("Off"), smploop=FWD,
+                         drvamt=12, voices=4)),
+    ("SP Out 2 Bass", dict(sample=BASS, smproot=48, machine=M("SP-1200"), recgain=4, spout=4, ftype=F("Off"), avel=60, ar=25)),
+    ("S950 78 Chord", dict(sample=CHORD, machine=M("S950"), recspeed=3, recgain=3, ftype=F("S950 / S612"), fcut=100,
+                           fenv=18, fd=50, smpcoarse=-5, ar=35)),
+    ("Hot MPC60 Break", dict(sample=BREAK, machine=M("MPC60"), recgain=14, ftype=F("Off"), smploop=FWD, voices=4)),
 ]
 
 # 0.3.2: measured pan trims (P_PAN, 1 step = 0.27 dB). With SPREAD on, a fresh single note always takes voice slot 0, which

@@ -528,6 +528,24 @@ int main(int argc, char** argv)
         peakOf(40, {{0x90, 60, 100}});
         CHECK(toneIn(capture, 2000, 9000, 1000.0f) > 0.05f, "restored instance plays the recording (%.4f)", toneIn(capture, 2000, 9000, 1000.0f));
         peakOf(20, {{0x80, 60, 0}});
+        // Record Gain travels with a 0.5 state; one from before it existed resets it instead of keeping what this instance had
+        {
+            setp(P_RECGAIN, 7); setp(P_SPOUT, 2);
+            run(20);
+            void* ch = nullptr;
+            const VstIntPtr cn = e->dispatcher(e, effGetChunk, 0, 0, &ch, 0);
+            std::vector<uint8_t> st((uint8_t*)ch, (uint8_t*)ch + cn);
+            auto u32 = [&](size_t at) { return (uint32_t)st[at] | (uint32_t)st[at + 1] << 8 | (uint32_t)st[at + 2] << 16 | (uint32_t)st[at + 3] << 24; };
+            size_t pos = 12;
+            for (uint32_t k = 0, np = u32(8); k < np && pos < st.size(); ++k) pos += 1u + st[pos] + 8u;
+            CHECK(pos + 4 < st.size() && st[pos + 4] == 3, "state layout");
+            setp(P_RECGAIN, -12);
+            e->dispatcher(e, effSetChunk, 0, (VstIntPtr)st.size(), st.data(), 0);
+            CHECK(plainOf(P_RECGAIN) == 7 && plainOf(P_SPOUT) == 2, "Record Gain restored as %d", plainOf(P_RECGAIN));
+            if (pos + 4 < st.size()) st[pos + 4] = 2;
+            e->dispatcher(e, effSetChunk, 0, (VstIntPtr)st.size(), st.data(), 0);
+            CHECK(plainOf(P_RECGAIN) == 0 && plainOf(P_SPOUT) == 0, "an older state leaves Record Gain at %d", plainOf(P_RECGAIN));
+        }
         // the sample has gone missing: say so, keep running
         if (std::system(("rm -f '" + user + "/Rec 002.wav'").c_str())) {}
         AEffect* c = openOne(entryFn);
@@ -552,7 +570,7 @@ int main(int argc, char** argv)
                 if (id == "machine") { putF(val, 9.0f); putF(val + 4, 9.0f / 13.0f); }         // SP-1200
                 pos = val + 8;
             }
-            CHECK(old[pos + 4] == 2, "extra state version byte %d", old[pos + 4]);
+            CHECK(old[pos + 4] == 3, "extra state version byte %d", old[pos + 4]);
             old[pos + 4] = 1;
             AEffect* d = openOne(entryFn);
             e = d;

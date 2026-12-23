@@ -256,15 +256,24 @@ MENUS = ["machine", "ftype", "wttable", "addspec", "l1shape", "l2shape"]
 # that kind, and whether the MPC lets a Button write a parameter that says it cannot be automated is not known.)
 CH("uiopen", "Open List", ["Closed", "Machine", "Filter Type", "Wavetable", "Spectrum", "LFO 1 Shape", "LFO 2 Shape"])
 
+# ---------------------------------------------------------------------------------------------------------------
+# 0.5.0 (appended): how the sample is recorded, and the SP-1200's output jacks
+# ---------------------------------------------------------------------------------------------------------------
+REC_SPEEDS = ["Normal", "45 rpm", "Double", "78 rpm"]          # a 33 rpm record played at ..., then tuned down again
+SP_OUTS = ["Out 6", "Out 5", "Out 4", "Out 3", "Out 1-2"]
+N("recgain", "Record Gain", -24, 24, 0, disp="db")
+CH("recspeed", "Record Speed", REC_SPEEDS)
+CH("spout", "SP Output", SP_OUTS)
+
 IDX = {p["id"]: i for i, p in enumerate(PARAMS)}
 
 # ---------------------------------------------------------------------------------------------------------------
-# Screen: six function keys, each with sub-pages. Knobs on the Q-Links sit in rows of four (one bank per row);
-# keys, menus and displays are touch controls beside them (they are parameters too).
+# Screen: six function keys, each with sub-pages. Knobs on the Q-Links sit in columns of four (one bank per
+# column, since 0.4.0); keys, menus and displays are touch controls beside them (they are parameters too).
 #   key    : the function key the page hangs on
 #   tab    : the name on the key when the page is showing
-#   groups : Q-Link banks, top row first: (name, [parameter ids]); 1..4 per bank, at most four banks
-#   lay    : the layout function in tools/make_skin.py
+#   groups : Q-Link banks, left column first: (name, [parameter ids]); 1..4 per bank, at most four banks
+#   lay    : the layout function in tools/panel_geom.py
 # ---------------------------------------------------------------------------------------------------------------
 PAGES = [
     dict(key="MAIN", tab="MAIN", lay="main",
@@ -284,7 +293,8 @@ PAGES = [
     dict(key="SAMPLE", tab="LOAD", lay="load",
          groups=[("browse", ["brpos"])]),
     dict(key="SAMPLE", tab="MACHINE", lay="machine",
-         groups=[("machine", ["machine", "mrate", "mbits"])]),
+         groups=[("machine", ["machine", "mrate", "mbits", "recgain"]),
+                 ("record", ["recspeed", "spout"])]),
     dict(key="SAMPLE", tab="INPUT", lay="input",
          groups=[("input", ["inlevel", "recthr"])]),
     dict(key="ENGINES", tab="OSC+WAVE", lay="oscwave",
