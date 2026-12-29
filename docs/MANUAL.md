@@ -1,6 +1,6 @@
 # Grit and Grit In: manual
 
-Grit 0.5.0, Grit In 0.2.1.
+Grit 0.6.0, Grit In 0.2.1.
 
 ## 1. What the plugins do
 
@@ -172,6 +172,17 @@ A file browser for all drives. The page shows the current folder and seven lines
 | Open / Load | Opens the folder or loads the WAV file on the middle line. |
 | Back | Goes to the parent folder. |
 | Touch a line | Moves to that line. Touch the middle line to open or load it. |
+| Delete File | Erases the WAV file on the middle line. Press it twice: the first press asks, the second press deletes. |
+
+Delete File:
+
+- It only erases WAV files that are directly in `Grit Samples` on the drive that holds Grit. It never erases folders,
+  built-in samples or files in other places.
+- The question goes off after 6 seconds, or when you press another key or turn Scroll.
+- You cannot take a deletion back. A project that uses the file shows "Missing:" and the name.
+- If the file is playing, Grit goes back to the sample before it.
+
+When the page shows Places or `Grit Samples`, a new recording or edit copy is put on the middle line.
 
 Grit copies a loaded file into `Grit Samples` as mono, 16 bit, at most 23.8 s.
 

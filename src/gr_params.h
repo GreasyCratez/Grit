@@ -5,7 +5,7 @@
 
 namespace gr {
 
-constexpr int kNumParams = 340;
+constexpr int kNumParams = 341;
 enum Param : int {
     P_VOLUME = 0,
     P_SAMPLE = 1,
@@ -347,6 +347,7 @@ enum Param : int {
     P_RECGAIN = 337,
     P_RECSPEED = 338,
     P_SPOUT = 339,
+    P_BRDEL = 340,
 };
 
 static const char* const kCh_smpprev[] = {"Off", "On"};
@@ -421,6 +422,7 @@ static const char* const kCh_mphsrc[] = {"Oscillator", "Wavetable"};
 static const char* const kCh_uiopen[] = {"Closed", "Machine", "Filter Type", "Wavetable", "Spectrum", "LFO 1 Shape", "LFO 2 Shape"};
 static const char* const kCh_recspeed[] = {"Normal", "45 rpm", "Double", "78 rpm"};
 static const char* const kCh_spout[] = {"Out 6", "Out 5", "Out 4", "Out 3", "Out 1-2"};
+static const char* const kCh_brdel[] = {"Off", "On"};
 
 enum class Kind : uint8_t { Int, Choice, Bool };
 enum class Disp : uint8_t { Number, Choice, Bipolar, Note, Cents, Semi, Permille, Percent, Pan, Cutoff, Time, Lfo, Glide, MRate, MBits, CBits, CRate, Speed, LFreq, Gate, RecThr, OddEven, Sample, Status, Db, EdInfo, Browse, BrPath, BLine };
@@ -767,6 +769,7 @@ static const ParamDef kParams[kNumParams] = {
     {"recgain", "Record Gain", Kind::Int, -24, 24, 0, nullptr, 0, Disp::Db, true},
     {"recspeed", "Record Speed", Kind::Choice, 0, 3, 0, kCh_recspeed, 4, Disp::Choice, true},
     {"spout", "SP Output", Kind::Choice, 0, 4, 0, kCh_spout, 5, Disp::Choice, true},
+    {"brdel", "Delete File", Kind::Bool, 0, 1, 0, kCh_brdel, 2, Disp::Choice, true},
 };
 
 // MIDI CC -> parameter index (-1 = none)

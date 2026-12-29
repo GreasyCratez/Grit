@@ -118,9 +118,9 @@ From [tested.json](tested.json):
 | Grit | 0.3.2 | MPC Key 61 | 3.10.1.12 | 2026-12-14 |
 | Grit | 0.3.3 | MPC Key 61 | 3.11.0.12 | 2026-12-17 |
 | Grit In | 0.2.1 | MPC Key 61 | 3.11.0.12 | 2026-12-17 |
-| Grit | 0.5.0 | MPC Key 61 | 3.11.0.12 | 2026-12-22 |
+| Grit | 0.6.0 | MPC Key 61 | 3.11.0.12 | 2026-12-28 |
 
-Grit 0.5.0, with the rebuilt sampler engine, is tested on the MPC Key 61 (MPC OS 3.11). The engine has been measured on a computer, not compared with the original machines side by side. Grit In stays at 0.2.1. Not tested on a 64-bit MPC. CPU load on the MPC is not measured.
+Grit 0.6.0 is tested on the MPC Key 61 (MPC OS 3.11). The engine has been measured on a computer, not compared with the original machines side by side. Grit In stays at 0.2.1. Not tested on a 64-bit MPC. CPU load on the MPC is not measured.
 
 ## Build from source
 
@@ -164,6 +164,7 @@ Product names in this repo are trademarks of their owners. They only identify th
 
 | Version | Changes |
 |---|---|
+| Grit 0.6.0 | (2026-12-28) DELETE FILE on SAMPLE > LOAD erases a recording, edit or loaded copy from `Grit Samples`. Press it twice: it asks first. A new recording or edit copy is shown on the LOAD page. Sound unchanged. 341 parameters. |
 | Grit 0.5.0 | (2026-12-22) The sampler engine is rebuilt closer to the hardware. The converters no longer add false tones of their own (about 30 dB lower), and the S950, MPC60 and SP-303 styles get their treble back. New from schematics: the SP-1200's input filter, the MPC60's treble emphasis, the output filters of the EPS, EPS-16+ and FZ-1. New from measurements: the loudness curve of the Mirage's sound chip and the 32 loudness steps of the SP-1200. New controls on SAMPLE > MACHINE: Record Gain, Record Speed (sample a record fast, tune it down) and SP-1200 Out (outputs 6 to 3, and 1-2 with the filter that opens on each hit). Four new programs. Older projects open as before but will sound a little brighter and cleaner. 340 parameters. |
 | Grit 0.4.0 | (2026-12-22) New screen design: a rendered panel in the colours of a 1984 sampling keyboard (charcoal, red stripe, green displays), the live waveform on the MAIN, SAMPLE, MACHINE and INPUT pages, and one touch key per machine, filter model, wavetable, spectrum and LFO shape. Q-Link banks are columns now; each bank has the same controls in the same order. Sound and parameters unchanged. |
 | Grit 0.3.4 | (2026-12-21) Sounds mode tile and Track Edit icon added. Sound, parameters and Q-Links unchanged. |

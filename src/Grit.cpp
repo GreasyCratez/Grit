@@ -346,6 +346,7 @@ private:
     static constexpr int kSynthParams = P_EDZOOM;          // parameters the audio thread reads
     static constexpr int kChunk = 512;
     static constexpr int kRecMax = kMaxSampleFrames;       // 23.8 s at 44.1 kHz
+    static constexpr int kAskMs = 6000;                    // how long DELETE FILE waits for its second press
     static constexpr int kPre = 256;                       // samples kept from before the threshold was crossed
 
     static mpc::PluginInfo makeInfo()
@@ -354,7 +355,7 @@ private:
         i.name = "Grit";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'r', 'i', 't');
-        i.version = 5000;
+        i.version = 6000;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -440,8 +441,17 @@ private:
     // ----- worker ------------------------------------------------------------------------------------------
     void setStatus(const std::string& s)
     {
+        asked_.clear();                                    // DELETE FILE's question is off the display: it no longer counts
         { std::lock_guard<std::mutex> lk(txt_); status_ = s.size() > 31 ? s.substr(0, 31) : s; }
         notifyHostParameterChanged(P_STATUS);
+    }
+
+    // the sample that plays from now on; the one before it is where DELETE FILE goes back to
+    void nowPlaying(const std::string& path, const std::string& name)
+    {
+        std::lock_guard<std::mutex> lk(txt_);
+        if (path != curPath_) prevPath_ = curPath_;
+        curPath_ = path; curName_ = name;
     }
 
     void statusForSample()
@@ -534,7 +544,7 @@ private:
         if (!loadWavMono(e.path, s)) { if (!first) setStatus("Cannot read " + e.name); return false; }
         src_ = std::move(s);
         haveUndo_ = false; waveDirty_ = true;
-        { std::lock_guard<std::mutex> lk(txt_); curPath_ = e.path; curName_ = e.name; }
+        nowPlaying(e.path, e.name);
         renderCurrent();
         buildSets(getInt(P_WTTABLE) == kWtSample, true);
         setsKey_ = setsKeyNow();
@@ -628,13 +638,14 @@ private:
                 s.path = saved ? path : "";
                 src_ = std::move(s);
                 haveUndo_ = false; waveDirty_ = true;
-                { std::lock_guard<std::mutex> lk(txt_); curPath_ = src_.path; curName_ = src_.name; }
+                nowPlaying(src_.path, src_.name);
                 renderCurrent();
                 buildSets(getInt(P_WTTABLE) == kWtSample, true);
                 setsKey_ = setsKeyNow();
                 if (saved)
                 {
                     rescan(false);
+                    showSaved(path);
                     char buf[48];
                     std::snprintf(buf, sizeof(buf), "Saved %s  %.2f s", name.c_str(), (double)end / (double)sr_);
                     msg = buf;
@@ -719,11 +730,12 @@ private:
         const bool saved = makeDir(userDir_) && writeWav16(path, src_.mono.data(), (int)src_.mono.size(), (int)std::lround(src_.rate));
         src_.name = name;
         src_.path = saved ? path : std::string();
-        { std::lock_guard<std::mutex> lk(txt_); curPath_ = src_.path; curName_ = name; }
+        nowPlaying(src_.path, name);
         renderCurrent();
         buildSets(getInt(P_WTTABLE) == kWtSample, true);
         setsKey_ = setsKeyNow();
         if (saved) rescan(false);
+        if (saved && !mine) showSaved(path);
         waveDirty_ = true;
         setStatus(saved ? msg : msg + " (not saved)");
     }
@@ -774,6 +786,10 @@ private:
         notifyHostParameterChanged(P_BRPOS);
     }
 
+    // a new recording or edit copy: the LOAD page shows it, so DELETE FILE is one touch away. Not while the player is
+    // looking through some other folder.
+    void showSaved(const std::string& path) { if (brDir_.empty() || brDir_ == userDir_) openFolder(userDir_, path, true); }
+
     void browserOpen()
     {
         if (brCursor_ < 0 || brCursor_ >= (int)brList_.size()) return;
@@ -792,8 +808,53 @@ private:
         openFolder(k == std::string::npos || k == 0 ? std::string() : from.substr(0, k), from, true);
     }
 
+    // DELETE FILE: for recordings and edits nobody wants to keep. The first press asks, the second one, on the same file
+    // and within six seconds, erases it. Only a WAV that lies in "Grit Samples" on Grit's own drive: not in a folder of
+    // it, no built-in sample, and nothing anywhere else.
+    void deleteKey()
+    {
+        const int64_t t = now();
+        if (!asked_.empty() && t - askedAt_ < 250) return;         // a bounce, not an answer
+        const std::string asked = t - askedAt_ <= kAskMs ? asked_ : std::string();
+        if (brCursor_ < 0 || brCursor_ >= (int)brList_.size() || brList_[(size_t)brCursor_].dir) { setStatus("Pick the file to delete first"); return; }
+        const std::string path = brList_[(size_t)brCursor_].path;
+        if (path != userDir_ + "/" + baseName(path)) { setStatus("Only files in Grit Samples"); return; }
+        if (asked != path)
+        {
+            setStatus("Delete " + fitText(stem(path), 11) + "? Press again");
+            asked_ = path; askedAt_ = t;
+            return;
+        }
+        if (!eraseFile(path)) { setStatus("Cannot delete that file"); return; }
+        std::string prev;
+        bool mine;
+        { std::lock_guard<std::mutex> lk(txt_); mine = curPath_ == path; prev = prevPath_; }
+        if (mine)                                                  // it was playing: back to the sample before it, else the first one
+        {
+            int idx = 0;
+            { std::lock_guard<std::mutex> lk(txt_); for (size_t i = 0; i < samples_.size(); ++i) if (samples_[i].path == prev) idx = (int)i; }
+            if (loadIndex(idx, false) || (idx = 0, loadIndex(0, false)))
+            {
+                set(P_SAMPLE, (float)idx);
+                lastSampleParam_ = idx; pendSample_ = -1;
+                machineKey_ = machineKeyNow();
+            }
+        }
+        rescan(false);                                             // the list closes up: Sample keeps naming the one that plays
+        const int at = brCursor_;
+        openFolder(brDir_, "", false);
+        setCursor(at);
+        browserText(true);
+        setStatus("Deleted: " + fitText(stem(path), 22));
+    }
+
     void browserTick()
     {
+        // any other key, a turn of the knob or six seconds: the question is off
+        bool other = getInt(P_BRUP) || getInt(P_BRDOWN) || getInt(P_BRBACK) || getInt(P_BROPEN) || getInt(P_BRPOS) != lastBrPos_;
+        for (int k = 0; k < kBrowseLines; ++k) other = other || getInt(P_BRPK1 + k);
+        if (!asked_.empty() && (other || now() - askedAt_ > kAskMs)) statusForSample();
+        if (takeKey(P_BRDEL)) deleteKey();
         if (takeKey(P_BRUP)) { setCursor(brCursor_ - 1); notifyHostParameterChanged(P_BRPOS); browserText(true); }
         if (takeKey(P_BRDOWN)) { setCursor(brCursor_ + 1); notifyHostParameterChanged(P_BRPOS); browserText(true); }
         if (takeKey(P_BRBACK)) browserBack();
@@ -866,7 +927,7 @@ private:
         s.path = saved ? dest : std::string();
         src_ = std::move(s);
         haveUndo_ = false; waveDirty_ = true;
-        { std::lock_guard<std::mutex> lk(txt_); curPath_ = src_.path; curName_ = src_.name; }
+        nowPlaying(src_.path, src_.name);
         renderCurrent();
         buildSets(getInt(P_WTTABLE) == kWtSample, true);
         setsKey_ = setsKeyNow();
@@ -941,6 +1002,7 @@ private:
         // ---- a project or preset named its sample: find it in the list
         if (haveWant_.exchange(false))
         {
+            if (!asked_.empty()) statusForSample();        // (and DELETE FILE's question is off)
             std::string path, name;
             { std::lock_guard<std::mutex> lk(txt_); path = wantPath_; name = wantName_; }
             if (!name.empty())
@@ -1093,7 +1155,7 @@ private:
     std::string pluginDir_, userDir_;
     std::vector<SampleEntry> samples_;
     SampleSrc src_;
-    std::string curPath_, curName_, wantPath_, wantName_, status_;
+    std::string curPath_, curName_, prevPath_, wantPath_, wantName_, status_;
     std::atomic<bool> haveWant_{false};
     std::atomic<bool> closeLists_{true};                   // put Open List back to 0 (set on load)
     std::atomic<float> fileRate_{44100.0f};                // rate of the loaded file, for the Sample Rate text
@@ -1109,6 +1171,8 @@ private:
     std::string brDir_, brPosText_, brPathText_, edInfo_, brLines_[kBrowseLines];
     std::vector<BrowseEntry> brList_;
     int brCursor_ = 0, lastBrPos_ = 0;
+    std::string asked_;                                    // the file DELETE FILE is asking about (worker only)
+    int64_t askedAt_ = 0;
     int wvTarget_[kWaveCols] = {}, wvNext_ = 0, wvFocus_ = 0;
     int wvStart_ = -1, wvEnd_ = -1, wvLoop_ = -1, wvLoopMode_ = -1, wvZoom_ = -1;
 

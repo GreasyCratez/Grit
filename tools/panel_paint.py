@@ -253,6 +253,8 @@ if __name__ == "__main__":
     for p in G.PAGES:
         for i, k in enumerate(p.keys):
             rest, lit = {"toggle": (GREY, LIT), "rec": (RECD, RECL), "push": (CREAM, None)}[k["kind"]]
+            if k["pid"] == "brdel":
+                rest = (G.KEY_CREAM, G.KEY_RED)          # the one key that takes something away
             key_print(k, "%s_%02d.png" % (p.id, i), rest)
             if lit:
                 key_print(k, "%s_%02d_on.png" % (p.id, i), lit)

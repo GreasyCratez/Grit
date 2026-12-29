@@ -318,6 +318,9 @@ int main(int argc, char** argv)
                          drive + "/Packs/Kit A/readme.txt'").c_str())) {}
         const int mid = P_BRL1 + kBrowseLines / 2;
         // "Grit Samples" did not exist when the plugin started: Rescan lists the places again, the cursor stays on its entry
+        // (a saved edit put the browser on it, in Grit Samples)
+        CHECK(display(P_BRPATH) == "..p/grit_e2e/drive/Grit Samples" && display(mid) == "13 Hat E1.wav", "the edit copy is shown: '%s' '%s'", display(P_BRPATH).c_str(), display(mid).c_str());
+        setp(P_BRBACK, 1); run(100); setp(P_BRDOWN, 1); run(100);
         setp(P_RESCAN, 1);
         CHECK(waitFor(3000, [&] { return display(P_BRPATH) == "Places" && display(mid) == "[drive]" && display(mid - 1) == "[Grit Samples]"; }),
               "places: '%s' '%s' '%s'", display(P_BRPATH).c_str(), display(mid - 1).c_str(), display(mid).c_str());
@@ -363,6 +366,63 @@ int main(int argc, char** argv)
         CHECK(waitFor(2000, [&] { return display(P_BRPATH) == "Places" && display(mid) == "[drive]"; }), "back to places: '%s' '%s'", display(P_BRPATH).c_str(), display(mid).c_str());
         setp(P_BRBACK, 1); run(100);
         CHECK(display(P_BRPATH) == "Places", "back at the top stays there");
+
+        // ----- DELETE FILE: asks first, only files of Grit Samples itself, and lets go of what it erases
+        {
+            auto there = [&](const char* n) { return std::system(("test -e '" + drive + "/" + n + "'").c_str()) == 0; };
+            auto del = [&] { setp(P_BRDEL, 1); run(350); };
+            auto to = [&](const std::string& n) { for (int k = 0; k < 30 && display(mid) != n; ++k) { setp(P_BRDOWN, 1); run(80); } return display(mid) == n; };
+            if (std::system(("mkdir -p '" + user + "/Sub' && cp '" + user + "/My Tone.wav' '" + user + "/Sub/Deep.wav' && cp '" + user + "/My Tone.wav' '" + user + "/AA Spare.wav'").c_str())) {}
+            setp(P_RESCAN, 1); run(300);
+            del(); del();
+            CHECK(display(P_STATUS) == "Pick the file to delete first" && plainOf(P_BRDEL) == 0, "a drive is no file: '%s'", display(P_STATUS).c_str());
+            setp(P_BRUP, 1); run(100); del(); del();
+            CHECK(display(mid) == "[Grit Samples]" && there("Grit Samples"), "a folder is no file: '%s'", display(P_STATUS).c_str());
+            setp(P_BROPEN, 1); run(150);
+            CHECK(display(mid) == "[Sub]", "sub folder first: '%s'", display(mid).c_str());
+            setp(P_BROPEN, 1); run(150); del(); del();
+            CHECK(display(P_STATUS) == "Only files in Grit Samples" && there("Grit Samples/Sub/Deep.wav"), "a deeper file is safe: '%s'", display(P_STATUS).c_str());
+            setp(P_BRBACK, 1); run(150);
+            CHECK(to("Snare X.wav"), "found: '%s'", display(mid).c_str());
+            const std::string playing = display(P_SAMPLE);
+            CHECK(playing.find("Snare X") != std::string::npos, "Snare X plays: '%s'", playing.c_str());
+            del();
+            CHECK(display(P_STATUS) == "Delete Snare X? Press again" && there("Grit Samples/Snare X.wav"), "asks: '%s'", display(P_STATUS).c_str());
+            setp(P_BRUP, 1); run(100); setp(P_BRDOWN, 1); run(100);
+            CHECK(!startsWith(display(P_STATUS), "Delete"), "another key: the question is off: '%s'", display(P_STATUS).c_str());
+            del();
+            CHECK(there("Grit Samples/Snare X.wav") && startsWith(display(P_STATUS), "Delete Snare X?"), "asks again: '%s'", display(P_STATUS).c_str());
+            run(6500);
+            CHECK(!startsWith(display(P_STATUS), "Delete"), "six seconds: the question is off: '%s'", display(P_STATUS).c_str());
+            del();
+            CHECK(there("Grit Samples/Snare X.wav"), "too late is a new question");
+            // a project load in between is no answer
+            {
+                void* c = nullptr; const VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &c, 0);
+                std::vector<uint8_t> st((uint8_t*)c, (uint8_t*)c + n);
+                e->dispatcher(e, effSetChunk, 0, (VstIntPtr)st.size(), st.data(), 0); run(300);
+                del();
+                CHECK(there("Grit Samples/Snare X.wav") && startsWith(display(P_STATUS), "Delete Snare X?"), "after a load it asks again: '%s'", display(P_STATUS).c_str());
+            }
+            setp(P_BRDEL, 1);
+            CHECK(waitFor(3000, [] { return display(P_STATUS) == "Deleted: Snare X"; }), "deleted: '%s'", display(P_STATUS).c_str());
+            CHECK(!there("Grit Samples/Snare X.wav") && there("Packs/Kit A/Snare X.wav"), "the copy is gone, the original stays");
+            for (int k = 0; k < kBrowseLines; ++k) CHECK(display(P_BRL1 + k) != "Snare X.wav", "still listed");
+            CHECK(display(P_SAMPLE).find("Snare X") == std::string::npos && plainOf(P_SAMPLE) == 0, "back to the sample before it: '%s'", display(P_SAMPLE).c_str());
+            pk = peakOf(60, {{0x90, 60, 100}});
+            CHECK(pk > 0.01f && pk <= 1.0f, "it sounds (%.3f)", pk);
+            peakOf(40, {{0x80, 60, 0}});
+            // a file that is not playing, before the playing one in the list: Sample moves along with it
+            setp(P_SAMPLE, 18); run(500);
+            CHECK(display(P_SAMPLE) == "19 My Tone", "my tone plays: '%s'", display(P_SAMPLE).c_str());
+            for (int k = 0; k < 30; ++k) { setp(P_BRUP, 1); run(60); }
+            CHECK(to("AA Spare.wav"), "spare: '%s'", display(mid).c_str());
+            del(); setp(P_BRDEL, 1);
+            CHECK(waitFor(3000, [] { return display(P_STATUS) == "Deleted: AA Spare"; }) && !there("Grit Samples/AA Spare.wav"), "spare deleted: '%s'", display(P_STATUS).c_str());
+            run(400);
+            CHECK(display(P_SAMPLE) == "18 My Tone" && there("Grit Samples/My Tone.wav"), "still my tone: '%s'", display(P_SAMPLE).c_str());
+            setp(P_SAMPLE, 0); run(400);
+        }
         // put the user's tone back for the tests that follow
         setp(P_SAMPLE, 17);                                                    // after "13 Hat E1" in the list now
         CHECK(waitFor(3000, [] { return display(P_SAMPLE) == "18 My Tone" && startsWith(display(P_STATUS), "Clean 48.0k"); }), "my tone again: '%s' '%s'", display(P_SAMPLE).c_str(), display(P_STATUS).c_str());

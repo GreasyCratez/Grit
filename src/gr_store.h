@@ -14,6 +14,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
 #else
 #include "win_files.h"
 #endif
@@ -244,6 +245,16 @@ inline bool fileExists(const std::string& p)
 {
     if (std::FILE* f = std::fopen(p.c_str(), "rb")) { std::fclose(f); return true; }
     return false;
+}
+
+// erases one file, never a folder (unlink refuses those; std::remove would take an empty one)
+inline bool eraseFile(const std::string& p)
+{
+#if defined(_WIN32)
+    return ::DeleteFileA(p.c_str()) != 0;
+#else
+    return ::unlink(p.c_str()) == 0;
+#endif
 }
 
 } // namespace gr

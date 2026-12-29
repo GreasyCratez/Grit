@@ -235,7 +235,9 @@ def lay_load(p):
     p.lines += [dict(pid="sample", box=(678, 293, 926, 330), size=27, ink="lcd"), dict(pid="status", box=(678, 330, 926, 365), size=24, ink="lcd")]
     p.note(a, 408, "Grit copies what you load into Grit Samples: mono, 16 bit, at most 23.8 s.", "", "WAV files only.")
     p.notes_frame(b, "HOW", "Touch a line to move to it.", "", "Touch the lit middle line, or OPEN / LOAD, to open a folder or load a WAV.", "",
-                  "BACK goes up one folder.", "", "To record live sound, use the INPUT page.")
+                  "BACK goes up one folder.", "", "To record live sound, use the INPUT page.", "",
+                  "DELETE FILE erases the WAV on the lit line. Grit Samples only. It asks first: press twice.")
+    p.push("brdel", (b[0] + 12, 524, b[1] - 12, 608), "DELETE FILE")
 
 
 # one line per machine, short enough for its key
