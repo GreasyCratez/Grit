@@ -5,7 +5,7 @@
 
 namespace gr {
 
-constexpr int kNumParams = 341;
+constexpr int kNumParams = 342;
 enum Param : int {
     P_VOLUME = 0,
     P_SAMPLE = 1,
@@ -348,6 +348,7 @@ enum Param : int {
     P_RECSPEED = 338,
     P_SPOUT = 339,
     P_BRDEL = 340,
+    P_BANK = 341,
 };
 
 static const char* const kCh_smpprev[] = {"Off", "On"};
@@ -425,7 +426,7 @@ static const char* const kCh_spout[] = {"Out 6", "Out 5", "Out 4", "Out 3", "Out
 static const char* const kCh_brdel[] = {"Off", "On"};
 
 enum class Kind : uint8_t { Int, Choice, Bool };
-enum class Disp : uint8_t { Number, Choice, Bipolar, Note, Cents, Semi, Permille, Percent, Pan, Cutoff, Time, Lfo, Glide, MRate, MBits, CBits, CRate, Speed, LFreq, Gate, RecThr, OddEven, Sample, Status, Db, EdInfo, Browse, BrPath, BLine };
+enum class Disp : uint8_t { Number, Choice, Bipolar, Note, Cents, Semi, Permille, Percent, Pan, Cutoff, Time, Lfo, Glide, MRate, MBits, CBits, CRate, Speed, LFreq, Gate, RecThr, OddEven, Sample, Status, Db, EdInfo, Browse, BrPath, BLine, Bank };
 struct ParamDef { const char* id; const char* name; Kind kind; int lo, hi, def; const char* const* choices; int nchoices; Disp disp; bool automatable; };
 
 static const ParamDef kParams[kNumParams] = {
@@ -770,6 +771,7 @@ static const ParamDef kParams[kNumParams] = {
     {"recspeed", "Record Speed", Kind::Choice, 0, 3, 0, kCh_recspeed, 4, Disp::Choice, true},
     {"spout", "SP Output", Kind::Choice, 0, 4, 0, kCh_spout, 5, Disp::Choice, true},
     {"brdel", "Delete File", Kind::Bool, 0, 1, 0, kCh_brdel, 2, Disp::Choice, true},
+    {"bank", "Bank", Kind::Int, 0, 99, 0, nullptr, 0, Disp::Bank, true},
 };
 
 // MIDI CC -> parameter index (-1 = none)

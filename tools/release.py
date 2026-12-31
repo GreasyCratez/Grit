@@ -34,7 +34,7 @@ import subprocess
 import sys
 
 OPENMPC_URL = "https://github.com/open-mpc/mpc-vst-plugins.git"
-OPENMPC_COMMIT = "331c14acab9279cc5696555e15dc9b6e857084ce"   # open-mpc/mpc-vst-plugins main, 2026-12-28
+OPENMPC_COMMIT = "9605797be6443c2e1e0361b989f60c848cc4dcfb"   # open-mpc/mpc-vst-plugins main, 2026-12-31
 
 # Extra options for open-mpc's release.py, per catalog id (e.g. --user-data for files the plugin keeps outside its
 # folder, --requires "..." for a hardware requirement). Most plugins need none.

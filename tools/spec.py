@@ -270,6 +270,11 @@ CH("spout", "SP Output", SP_OUTS)
 # ---------------------------------------------------------------------------------------------------------------
 SW("brdel", "Delete File")
 
+# ---------------------------------------------------------------------------------------------------------------
+# 0.6.1 (appended): a file of the Banks folder on a knob, for hosts without a touch screen. 0 = none
+# ---------------------------------------------------------------------------------------------------------------
+N("bank", "Bank", 0, 99, 0, disp="bank")
+
 IDX = {p["id"]: i for i, p in enumerate(PARAMS)}
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -296,7 +301,7 @@ PAGES = [
          groups=[("region", ["smpstart", "smpend", "smplstart", "edzoom"]),
                  ("edit", ["edfade", "edgain"])]),
     dict(key="SAMPLE", tab="LOAD", lay="load",
-         groups=[("browse", ["brpos"])]),
+         groups=[("browse", ["brpos"])], knobs=["bank"]),        # knobs: a Q-Link of its own, not drawn
     dict(key="SAMPLE", tab="MACHINE", lay="machine",
          groups=[("machine", ["machine", "mrate", "mbits", "recgain"]),
                  ("record", ["recspeed", "spout"])]),

@@ -479,6 +479,8 @@ class Skin:
             frames.append(rect(x0, y0, x1 - x0, y1 - y0))
             for r, pid in enumerate(ids):
                 m[13 + g - 4 * r] = P[pid]                       # column g, top to bottom: 13+g, 9+g, 5+g, 1+g
+        for k, pid in enumerate(page.pg.get("knobs", [])):       # Bank: not drawn, the top of the first free column
+            m[13 + len(page.pg["groups"]) + k] = P[pid]
         im = self.bg.convert("RGBA")
         im.alpha_composite(self.fg)
         self.shot = im.convert("RGB")
@@ -551,7 +553,7 @@ def main():
     # everything a player can turn or press must be on a page
     placed = {c["pid"] for p in G.PAGES for c in p.cells} | {k["pid"] for p in G.PAGES for k in p.keys} | \
              {m["pid"] for p in G.PAGES for m in p.menus} | {l["pid"] for p in G.PAGES for l in p.lines}
-    rest = [p["id"] for p in spec.PARAMS if p["id"] not in placed and not p["id"].startswith(("wv", "brpk")) and p["id"] != "uiopen"]
+    rest = [p["id"] for p in spec.PARAMS if p["id"] not in placed and not p["id"].startswith(("wv", "brpk")) and p["id"] not in ("uiopen", "bank")]      # Bank is a Q-Link only
     assert not rest, "not on any page: %s" % rest
     skin.write(a.out)
     raw = sum(im.width * im.height * 4 for im in skin.assets.values()) / 1e6

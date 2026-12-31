@@ -79,6 +79,8 @@ public:
         synth_.reset(new Synth());
         recBuf_.reset(new float[(size_t)kRecMax]);
         samples_ = scanSamples(pluginDir_);
+        shelf_.look(pluginDir_);                                    // the Bank knob's names
+        quietUntil_.store(now() + 2000);
         // the first sample is loaded here, before any audio runs, so the first note already sounds
         loadIndex(getInt(P_SAMPLE), true);
         openFolder("", "", false);
@@ -281,6 +283,9 @@ public:
                 if (out.size() > 31) out.resize(31);
                 return true;
             }
+            case Disp::Bank:
+                out = shelf_.text(v);
+                return true;
             case Disp::Status:
             {
                 std::lock_guard<std::mutex> lk(txt_);
@@ -308,6 +313,7 @@ public:
 
     void loadExtraState(const uint8_t* data, size_t size) override
     {
+        quietUntil_.store(now() + 2000);
         if (size < 5 || data[0] < 1 || data[0] > 3) return;
         closeLists_.store(true);                           // a project never opens with a pick-list showing
         if (data[0] == 1)
@@ -355,7 +361,7 @@ private:
         i.name = "Grit";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'r', 'i', 't');
-        i.version = 6000;
+        i.version = 6010;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -938,6 +944,42 @@ private:
         setStatus(buf);
     }
 
+    // ----- the Bank knob: a file of the plugin's Banks folder; it follows what is loaded in another way ----------------
+    void lookBanks() { if (shelf_.look(pluginDir_)) { rescan(false); notifyHostParameterChanged(P_BANK); } }
+    int entryOf(const std::string& path)
+    {
+        std::lock_guard<std::mutex> lk(txt_);
+        for (size_t i = 0; i < samples_.size(); ++i) if (samples_[i].path == path) return (int)i;
+        return -1;
+    }
+    void banksTick()
+    {
+        const int n = bankKnob_.turned(getInt(P_BANK), now() < quietUntil_.load());
+        if (n == 0) lookBanks();                                    // back at None: look for new files
+        const std::string file = n > 0 ? shelf_.path(n) : std::string();
+        if (!file.empty())
+        {
+            int idx = entryOf(file);
+            if (idx < 0) { rescan(false); idx = entryOf(file); }
+            if (idx >= 0 && loadIndex(idx, false))                  // a file that cannot be read changes nothing
+            {
+                set(P_SAMPLE, (float)idx);
+                notifyHostParameterChanged(P_SAMPLE);
+                lastSampleParam_ = idx; pendSample_ = -1;
+                machineKey_ = machineKeyNow();
+            }
+        }
+        if (!bankKnob_.idle()) return;
+        std::string used;
+        { std::lock_guard<std::mutex> lk(txt_); used = curPath_; }
+        if (used == bankPath_) return;
+        bankPath_ = used;
+        const int place = shelf_.find(used);
+        if (getInt(P_BANK) != place) set(P_BANK, (float)place);
+        bankKnob_.set(place);
+        notifyHostParameterChanged(P_BANK);
+    }
+
     // ----- waveform display --------------------------------------------------------------------------------
     // Works out what the EDIT page should show when the sample, the region or the zoom changed, then hands the host
     // a few columns per tick (a burst of notifications disturbs the MPC's audio: the TouchEQ lesson).
@@ -1003,6 +1045,7 @@ private:
         if (haveWant_.exchange(false))
         {
             if (!asked_.empty()) statusForSample();        // (and DELETE FILE's question is off)
+            bankPath_ = "?";                               // (the Bank knob's number again, from the path)
             std::string path, name;
             { std::lock_guard<std::mutex> lk(txt_); path = wantPath_; name = wantName_; }
             if (!name.empty())
@@ -1116,6 +1159,7 @@ private:
         // ---- editor, browser, waveform
         editorTick();
         browserTick();
+        banksTick();
         waveTick(true);
 
         // ---- recording
@@ -1154,6 +1198,10 @@ private:
     // samples (worker; the list and the texts are shared with the UI thread under txt_)
     std::string pluginDir_, userDir_;
     std::vector<SampleEntry> samples_;
+    gcbanks::Shelf shelf_{ gcbanks::wav };
+    gcbanks::Knob bankKnob_;
+    std::string bankPath_;
+    std::atomic<int64_t> quietUntil_{0};
     SampleSrc src_;
     std::string curPath_, curName_, prevPath_, wantPath_, wantName_, status_;
     std::atomic<bool> haveWant_{false};

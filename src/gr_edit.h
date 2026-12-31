@@ -271,6 +271,7 @@ inline std::vector<BrowseEntry> listPlaces(const std::string& pluginFolder)
         out.push_back(b);
     };
     add("Grit Samples", drive + "/Grit Samples");
+    add("Banks", pluginFolder + "/Content/Banks");
     add(baseName(drive), drive);
 #if !defined(_WIN32)
     if (DIR* d = opendir("/media"))

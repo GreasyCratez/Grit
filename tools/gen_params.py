@@ -9,10 +9,10 @@ import spec  # noqa: E402
 
 DISP = ["n", "c", "bip", "note", "cents", "semi", "permille", "pct", "pan", "cut", "time", "lfo", "glide", "mrate",
         "mbits", "cbits", "crate", "speed", "lfreq", "gate", "recthr", "oddeven", "sample", "status", "db", "edinfo",
-        "browse", "brpath", "bline"]
+        "browse", "brpath", "bline", "bank"]
 DISP_C = ["Number", "Choice", "Bipolar", "Note", "Cents", "Semi", "Permille", "Percent", "Pan", "Cutoff", "Time", "Lfo",
           "Glide", "MRate", "MBits", "CBits", "CRate", "Speed", "LFreq", "Gate", "RecThr", "OddEven", "Sample",
-          "Status", "Db", "EdInfo", "Browse", "BrPath", "BLine"]
+          "Status", "Db", "EdInfo", "Browse", "BrPath", "BLine", "Bank"]
 
 
 def cstr(s):

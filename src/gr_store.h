@@ -3,6 +3,7 @@
 //
 // File access uses only fopen/fread/fwrite/opendir/readdir/mkdir (no stat: its arm32 ABI broke DualBank).
 #pragma once
+#include "gc_banks.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -107,7 +108,7 @@ inline void listWavs(const std::string& dir, bool factory, std::vector<SampleEnt
 }
 
 // The sample list: the built-in samples first (their order never changes, so programs can name them by number),
-// then "Grit Samples" on the plugin's drive, then "Grit Samples" on every other drive.
+// then "Grit Samples" on the plugin's drive, then "Grit Samples" on every other drive, then the Banks folder.
 inline std::vector<SampleEntry> scanSamples(const std::string& pluginFolder)
 {
     std::vector<SampleEntry> out;
@@ -131,6 +132,17 @@ inline std::vector<SampleEntry> scanSamples(const std::string& pluginFolder)
 #else
     for (const auto& p : winfs::homePlaces()) if (p.second != drive) listWavs(p.second + "/Grit Samples", false, out);
 #endif
+    // the Banks folder's files last (room is kept for them), so that a project finds one again and nothing is copied
+    gcbanks::Shelf banks(gcbanks::wav);
+    banks.look(pluginFolder);
+    if ((int)out.size() > kMaxSamples - banks.count()) out.resize((size_t)(kMaxSamples - banks.count()));
+    for (int i = 1; i <= banks.count(); ++i)
+    {
+        SampleEntry s;
+        s.path = banks.path(i);
+        s.name = stem(s.path);
+        out.push_back(s);
+    }
     return out;
 }
 
